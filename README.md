@@ -1,21 +1,28 @@
+<p align="center"><img src="docs/img/icon.png" width="96" alt="Claude Counter icon"></p>
+
 # Claude Counter
 
-A minimal browser extension that shows token count, cache timer, and usage bars on claude.ai.
+A browser extension that shows your claude.ai usage limits, the token count of the current chat and the prompt cache timer.
 
-![Claude Counter screenshot](screenshot.png)
+<p align="center">
+  <img src="docs/img/popup-light.png" width="300" alt="Popup, light mode">
+  &nbsp;
+  <img src="docs/img/popup-dark.png" width="300" alt="Popup, dark mode">
+</p>
 
-> Fork of [she-llac/claude-counter](https://github.com/she-llac/claude-counter) v0.4.2, updated for the claude.ai UI redesign (August 2026, 2.0.x) and for the new unified claude.ai interface (October 2026, 2.1.0).
+**[Download page](https://spatelpatidar.github.io/claude-counter/)** (after you turn on GitHub Pages, see [Publishing](#publishing)) · [Releases](../../releases)
+
+> Fork of [she-llac/claude-counter](https://github.com/she-llac/claude-counter) v0.4.2. Features from [Claude Monitor](https://github.com/claude-monitor/claude-monitor-browser-extension), popup design after [ClaudeMeter](https://github.com/eddmann/ClaudeMeter). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Features
 
-- **Token count** — Approximate token count for the current conversation, with a mini progress bar against the 200k context limit
-- **Cache timer** — Countdown showing how long the conversation remains cached (cheaper to continue)
-- **Usage bars** — Session (5-hour) and weekly (7-day) usage from Claude's native API, with progress bars and reset countdowns
-- **Toolbar badge and popup** — Session percentage on the icon; popup with per-model weekly caps (Fable, Opus, Sonnet, Design), routine runs, extra credits, plan badge, organization picker, layouts and themes
-- **Alerts** — Desktop notifications at 80% and 95% (configurable) and when a limit resets
-- **History** — Trend line under each bar, retention up to 30 days, JSON/CSV export
-- **Usage strip above the chat box** — Session and weekly bars with pace tick, per-model cap, limit forecast and messages left, drawn in an isolated shadow root
-- **Pace forecast and messages left** — When you will hit the session limit at the current pace, and roughly how many replies remain
+- **Usage strip above the chat box**: session (5 hour) and weekly bars with a pace tick, reset countdown, per-model cap, limit forecast and messages left
+- **Toolbar badge and popup**: session percentage on the icon; popup with per-model weekly caps (Fable, Opus, Sonnet, Design), routine runs, extra credits, plan badge and organization picker
+- **Meter layout**: large cards with a Safe / Warning / Critical pill (green under 50%, orange from 50%, red from 80%), a flame when you are on course to hit the limit early, light and dark mode that follow your system. Four other layouts and six themes are in the View menu
+- **Token count and cache timer**: approximate tokens in the chat against the 200k context, and how long the prompt cache stays warm
+- **Alerts**: desktop notifications at 80% and 95% (configurable) and when a limit resets
+- **History**: a trend line under each bar, up to 30 days, JSON and CSV export
+- **22 languages**
 
 ## Supported claude.ai interfaces
 
@@ -28,40 +35,21 @@ claude.ai is moving accounts to a new unified interface, and an account can be s
 
 Both methods run side by side; whichever the page uses is picked up.
 
-## What's new in 2.1.0 (the new unified claude.ai interface)
-
-Details in the [changelog](CHANGELOG.md).
-
-- **The new interface is supported**: the usage limits and the token count / cache timer are read from its `StreamTimeline` stream, next to the old `/completion` path; the bars move while a reply is still being generated
-- **Usage bars persist across page reloads, tab changes and extension updates**: the saved snapshot is matched against every organisation id the page uses and restored again when the id becomes known later
-- **0% and "no data yet" are told apart**: a window the server reports without a number is 0% (the server leaves a zero out), a window that was never reported says "no data yet"
-- **A window that ended resets**: it shows 0% without the old value and a "resets in 0s" countdown, and fresh data is asked for at once
-- **The token count and cache timer sit on a second line under the start of the chat title**, inside the title bar (the bar keeps its height), instead of squeezing the title or covering the chat; if the title is not found they stay above the usage bars
-- `/usage` is no longer asked every second on plans where it reports nothing (free plan); failed requests back off up to an hour
-- A limits event that the server sends again after the stream was re-opened is not counted as a new reply (it would restart the cache timer without any work)
-- A chat whose parent links form a loop no longer hangs the token count
-- Tests: `npm test` (Node 22, no dependencies). Browser check: `npm i --no-save playwright && npx playwright install chromium && npm run e2e` (loads the extension in Chrome, opens the popup and settings, checks the strip above a mock chat box)
-
-## What's changed in 2.0.x (from upstream v0.4.2)
-
-The update for the August 2026 claude.ai redesign, by [hey-naf](https://github.com/hey-naf/claude-counter):
-
-- Fixed broken selectors after claude.ai's UI redesign (`chat-title-split`, `bg-surface-3`)
-- Usage bars now render inside the rounded composer box
-- Bars persist across page refreshes via `chrome.storage.local` (2.1.0 extends this, see above)
-- Bars always visible with 0% fallback (free plan returns nulls until first message; 2.1.0 tells 0% from "no data yet")
-- Org-scoped usage snapshot with expired-window cleanup
-- Version bumped to 2.0.2 with resilient DOM anchoring, direct fetch fallbacks, and CSP compatibility
-
 ## Installation
 
-**Chrome / Edge / Chromium 116 or newer**
+**Chrome, Edge, Brave or another Chromium browser, version 116 or newer**
 
-1. Download the zip of the latest version from [Releases](../../releases) and unzip it
-2. Go to `chrome://extensions` and enable **Developer mode**
+1. Download `claude-counter-extension-<version>.zip` from [Releases](../../releases) (or from the download page) and unzip it
+2. Open `chrome://extensions` and turn on **Developer mode**
 3. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json`)
 
-To update, unzip the new version over the old folder and click the reload button of the extension on `chrome://extensions`. Firefox has not been tried with 2.1.0.
+To update, unzip the new version over the old folder and click the reload button on the extension card. Firefox is not supported.
+
+## Publishing
+
+- **Download page**: the static page is in `docs/`. In the repository go to Settings, Pages, and set Source to **GitHub Actions**. The `Pages` workflow then deploys `docs/` with a fresh `claude-counter-extension.zip` on every push to `main`. You can also host the `docs/` folder anywhere else; put the zip next to `index.html`.
+- **Release**: push a tag such as `v2.3.0` (it must match the version in `manifest.json`) and the `Release` workflow builds the zip and attaches it to a GitHub release. The workflow file ships commented out; remove the leading `# ` from every line to turn it on.
+- **Chrome Web Store** (planned): zip `manifest.json`, `icons`, `_locales` and `src`, and upload it in the Chrome Web Store developer dashboard.
 
 ## How it works
 
@@ -73,7 +61,7 @@ To update, unzip the new version over the old folder and click the reload button
 
 ## Development
 
-Load the repository folder with **Load unpacked** (Developer mode). Run the tests with `npm test` (Node 22, nothing to install).
+Load the repository folder with **Load unpacked** (Developer mode). Run the tests with `npm test` (Node 22, nothing to install). Browser check: `npm i --no-save playwright && npx playwright install chromium && npm run e2e`.
 
 ## For developers
 

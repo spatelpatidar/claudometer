@@ -163,3 +163,54 @@ test('P12 the third-party notice credits Claude Monitor and files carry the MIT 
 		assert.match(read(file), /MIT License, Copyright \(c\) Digital Advanced Solutions/, file);
 	}
 });
+
+// ── Meter layout, icons, download page ────────────────────────────────────
+
+test('P90 Meter is the default layout and theme, and the popup knows it', () => {
+	const js = read('src/popup/popup.js');
+	const html = read('src/popup/popup.html');
+	assert.match(js, /const LAYOUTS = \['meter',/);
+	assert.match(js, /const THEMES = \['meter',/);
+	assert.match(js, /DEFAULT_LAYOUT = 'meter'/);
+	assert.match(js, /DEFAULT_THEME = 'meter'/);
+	assert.match(html, /data-layout="meter"/);
+	assert.match(html, /data-theme="meter"/);
+	assert.match(html, /id="footerSettings"/);
+});
+
+test('P91 every Meter locale key exists in English', () => {
+	const en = JSON.parse(read('_locales/en/messages.json'));
+	for (const k of ['statusSafe', 'statusWarning', 'statusCritical', 'atRiskTitle', 'footerSettings', 'layoutMeter', 'layoutMeterDesc']) {
+		assert.ok(en[k] && en[k].message, `missing en key ${k}`);
+	}
+});
+
+test('P92 the Meter CSS covers both colour schemes and all three status colours', () => {
+	const css = read('src/popup/popup.css');
+	assert.match(css, /:root\[data-theme="meter"\]/);
+	assert.match(css, /prefers-color-scheme: dark/);
+	for (const s of ['safe', 'warning', 'critical']) assert.match(css, new RegExp(`status-badge\\[data-status="${s}"\\]`));
+});
+
+test('P93 the icons are the supplied tile at every size the manifest names', () => {
+	assert.ok(exists('icons/icon.svg'));
+	for (const size of [16, 32, 48, 96, 128, 256]) {
+		const buf = fs.readFileSync(path.join(ROOT, `icons/icon${size}.png`));
+		assert.equal(buf.readUInt32BE(16), size, `icon${size}.png width`);
+		assert.equal(buf.readUInt32BE(20), size, `icon${size}.png height`);
+	}
+});
+
+test('P94 the download page exists, links the zip and has no remote scripts', () => {
+	const page = read('docs/index.html');
+	assert.match(page, /href="claude-counter-extension\.zip"/);
+	assert.doesNotMatch(page, /<script[^>]+src=/);
+	for (const m of page.matchAll(/(?:src|href)="(img\/[^"]+)"/g)) assert.ok(exists(`docs/${m[1]}`), `missing docs/${m[1]}`);
+	assert.ok(exists('.github/workflows/pages.yml'));
+});
+
+test('P95 no help link still points at the old repository', () => {
+	for (const f of [...SHIPPED_SOURCE, 'README.md', 'docs/index.html']) {
+		assert.doesNotMatch(read(f), /gust001/, f);
+	}
+});

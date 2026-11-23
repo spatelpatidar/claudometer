@@ -1125,3 +1125,135 @@ body {
 :root[data-layout="bento"] #subcapNote { display: none !important; }
 
 :root[data-layout="bento"] .card-title-row { justify-content: center; }
+
+/* ═══ Meter theme and layout ═════════════════════════════════════════════════
+   Styled after the ClaudeMeter macOS menu bar app (https://github.com/eddmann/ClaudeMeter,
+   MIT, Copyright (c) 2025 Edd Mann): large cards, a status pill, a big rounded
+   percentage and a thick bar. The theme follows the system light/dark setting. */
+
+:root[data-theme="meter"] {
+  --bg-0: #ececec;  --bg-1: #ffffff;  --bg-2: #f4f4f5;  --bg-3: rgba(120, 120, 128, 0.2);
+  --border: rgba(0, 0, 0, 0.08);  --border-lt: rgba(0, 0, 0, 0.16);
+  --text-pri: #1d1d1f;  --text-sec: #4a4a4f;  --text-dim: #6e6e73;
+  --accent: #d97757;  --accent-bright: #b4532f;  --accent-ink: #ffffff;
+  --green: #1fa83a;  --yellow: #d97a00;  --red: #e0302a;
+  --bar-green: #28cd41;  --bar-yellow: #ff9500;  --bar-red: #ff3b30;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="meter"] {
+    --bg-0: #1e1e1e;  --bg-1: #2c2c2e;  --bg-2: #3a3a3c;  --bg-3: rgba(235, 235, 245, 0.2);
+    --border: rgba(255, 255, 255, 0.08);  --border-lt: rgba(255, 255, 255, 0.18);
+    --text-pri: #f5f5f7;  --text-sec: #c7c7cc;  --text-dim: #98989f;
+    --accent-bright: #ea9576;
+    --green: #32d74b;  --yellow: #ff9f0a;  --red: #ff453a;
+    --bar-green: #32d74b;  --bar-yellow: #ff9f0a;  --bar-red: #ff453a;
+  }
+}
+.theme-swatch[data-theme="meter"] { background: linear-gradient(135deg, #ececec 50%, #2c2c2e 50%); }
+
+/* Pill, clock and flame exist in every layout but only the Meter layout shows them. */
+.status-badge, .reset-clock, .risk-flame, .footer { display: none; }
+
+:root[data-layout="meter"] {
+  --radius: 12px;
+}
+:root[data-layout="meter"] .cards { gap: 12px; padding: 12px 14px; }
+:root[data-layout="meter"] .card { padding: 14px 16px; border-radius: 12px; }
+
+/* Header row: title on the left, pill on the right. The percentage drops to its own row. */
+:root[data-layout="meter"] .card-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "title badge" "pct pct";
+  align-items: center;
+  row-gap: 8px;
+  margin-bottom: 10px;
+}
+:root[data-layout="meter"] .card-title-row { grid-area: title; min-width: 0; }
+:root[data-layout="meter"] .card-title { font-size: 13px; font-weight: 600; color: var(--text-pri); }
+:root[data-layout="meter"] .card-title-row svg { opacity: 0.8; }
+:root[data-layout="meter"] .card-pct {
+  grid-area: pct;
+  font-size: 36px;
+  font-weight: 700;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+:root[data-layout="meter"] .card-pct.count { font-size: 26px; }
+:root[data-layout="meter"] .card-ring,
+:root[data-layout="meter"] .spark,
+:root[data-layout="meter"] .pace-tick { display: none !important; }
+
+:root[data-layout="meter"] .status-badge {
+  grid-area: badge;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+:root[data-layout="meter"] .status-badge[hidden] { display: none; }
+:root[data-layout="meter"] .status-icon { width: 12px; height: 12px; display: none; }
+:root[data-layout="meter"] .status-badge[data-status="safe"]     { color: var(--green); }
+:root[data-layout="meter"] .status-badge[data-status="warning"]  { color: var(--yellow); }
+:root[data-layout="meter"] .status-badge[data-status="critical"] { color: var(--red); }
+:root[data-layout="meter"] .status-badge[data-status="safe"] .i-safe,
+:root[data-layout="meter"] .status-badge[data-status="warning"] .i-warning,
+:root[data-layout="meter"] .status-badge[data-status="critical"] .i-critical { display: block; }
+
+:root[data-layout="meter"] .progress-track { height: 8px; border-radius: 4px; margin-bottom: 10px; }
+:root[data-layout="meter"] .progress-fill { border-radius: 4px; background: var(--bar-green, var(--green)); }
+:root[data-layout="meter"] .progress-fill.yellow { background: var(--bar-yellow, var(--yellow)); }
+:root[data-layout="meter"] .progress-fill.red { background: var(--bar-red, var(--red)); }
+
+:root[data-layout="meter"] .reset-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+:root[data-layout="meter"] .reset-clock { display: block; width: 12px; height: 12px; flex-shrink: 0; }
+:root[data-layout="meter"] .risk-flame { width: 13px; height: 13px; margin-left: auto; color: var(--bar-yellow, var(--yellow)); flex-shrink: 0; }
+
+/* Smaller cards (Fable, Opus, Sonnet, Design, Routine): one tidy row each. */
+:root[data-layout="meter"] .card.compact { padding: 10px 16px; }
+:root[data-layout="meter"] .card.compact .card-header {
+  grid-template-areas: "title pct badge";
+  grid-template-columns: 1fr auto auto;
+  column-gap: 10px;
+  margin-bottom: 8px;
+}
+:root[data-layout="meter"] .card.compact .card-pct { font-size: 18px; }
+:root[data-layout="meter"] .card.compact .card-pct.count { font-size: 15px; }
+:root[data-layout="meter"] .card.compact .progress-track { height: 6px; }
+
+/* Header and footer */
+:root[data-layout="meter"] .header { background: var(--bg-0); border-bottom: 1px solid var(--border); padding: 12px 16px; }
+:root[data-layout="meter"] .app-name { font-size: 16px; font-weight: 700; }
+:root[data-layout="meter"] .footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--border);
+}
+:root[data-layout="meter"] .footer-link {
+  background: none; border: 0; cursor: pointer; font: inherit; font-size: 12px;
+  color: var(--text-dim); text-decoration: none;
+}
+:root[data-layout="meter"] .footer-link:hover { color: var(--text-pri); }
+
+/* The supplied app icon is a full tile, so the logo needs no backing colour. */
+.logo { background: none; box-shadow: none; }
+
+/* Meter header: keep the full product name visible next to the controls. */
+:root[data-layout="meter"] .header { gap: 6px; padding: 12px 12px; }
+:root[data-layout="meter"] .header-left { gap: 7px; flex: 1 1 auto; min-width: 0; }
+:root[data-layout="meter"] .header-actions { gap: 4px; flex-shrink: 0; }
+:root[data-layout="meter"] .app-name { font-size: 14px; }
+:root[data-layout="meter"] .interval-select { padding-left: 6px; padding-right: 18px; background-position: right 4px center; }
+:root[data-layout="meter"] .card.compact .reset-row { display: none; }
+:root[data-layout="meter"] body { overflow-x: hidden; }

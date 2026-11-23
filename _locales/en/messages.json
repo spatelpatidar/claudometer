@@ -615,5 +615,26 @@
   },
   "freeTitle": {
     "message": "See your Free plan limits"
+  },
+  "statusSafe": {
+    "message": "Safe"
+  },
+  "statusWarning": {
+    "message": "Warning"
+  },
+  "statusCritical": {
+    "message": "Critical"
+  },
+  "atRiskTitle": {
+    "message": "At this pace the limit is reached before the reset"
+  },
+  "footerSettings": {
+    "message": "Settings"
+  },
+  "layoutMeter": {
+    "message": "Meter"
+  },
+  "layoutMeterDesc": {
+    "message": "Big cards, status pills"
   }
 }

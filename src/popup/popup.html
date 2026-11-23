@@ -100,6 +100,11 @@
           <div class="view-menu-section">
             <div class="view-menu-head"><span class="view-menu-title" data-i18n="menuDesign">Design</span></div>
             <div class="layout-options" id="layoutOptions">
+              <button class="layout-option" data-layout="meter" aria-pressed="false">
+                <span class="layout-thumb"><svg viewBox="0 0 38 28" aria-hidden="true"><rect class="to" x="5" y="3" width="28" height="10" rx="3" stroke-width="1.3"/><rect class="tb" x="8" y="8" width="15" height="2.2" rx="1.1"/><rect class="to" x="5" y="16" width="28" height="9" rx="3" stroke-width="1.3"/><rect class="tb" x="8" y="21" width="9" height="2.2" rx="1.1"/></svg></span>
+                <span class="layout-label"><span class="layout-name" data-i18n="layoutMeter">Meter</span><span class="layout-desc" data-i18n="layoutMeterDesc">Big cards, status pills</span></span>
+                <span class="layout-check"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+              </button>
               <button class="layout-option" data-layout="classic" aria-pressed="false">
                 <span class="layout-thumb"><svg viewBox="0 0 38 28" aria-hidden="true"><rect class="to" x="5" y="4" width="28" height="8" rx="2.5" stroke-width="1.3"/><rect class="tr2" x="8" y="9" width="14" height="2" rx="1"/><rect class="to" x="5" y="15" width="28" height="8" rx="2.5" stroke-width="1.3"/><rect class="tr2" x="8" y="20" width="10" height="2" rx="1"/></svg></span>
                 <span class="layout-label"><span class="layout-name" data-i18n="layoutClassic">Classic</span><span class="layout-desc" data-i18n="layoutClassicDesc">Original design</span></span>
@@ -143,6 +148,7 @@
           <div class="view-menu-section">
             <div class="view-menu-head"><span class="view-menu-title" data-i18n="menuTheme">Theme</span></div>
             <div class="theme-swatches" id="themeSwatches">
+              <button class="theme-swatch" data-theme="meter" title="Meter (follows your system light/dark)" aria-label="Meter theme" aria-pressed="false"></button>
               <button class="theme-swatch" data-theme="clay" title="Clay" aria-label="Clay theme" aria-pressed="false"></button>
               <button class="theme-swatch" data-theme="slate" title="Slate" aria-label="Slate theme" aria-pressed="false"></button>
               <button class="theme-swatch" data-theme="violet" title="Violet" aria-label="Violet theme" aria-pressed="false"></button>
@@ -428,7 +434,7 @@
     <div class="footer">
       <span class="footer-left">
         <span class="last-updated" id="lastUpdated" aria-live="polite" data-i18n="neverUpdated">Never updated</span>
-        <a class="help-link" href="https://github.com/gust001/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a>
+        <a class="help-link" href="https://github.com/spatelpatidar/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a>
       </span>
       <button class="open-link" id="openUsagePage" title="Opens claude.ai in a new tab" data-i18n-title="opensClaudeTab">
         <span id="openUsageLabel" data-i18n="openUsagePage">Open usage page</span>
@@ -470,8 +476,13 @@
       <button class="open-usage-btn" id="emptyBtn" hidden></button>
     </div>
 
-    <p class="no-data-help"><a class="help-link" href="https://github.com/gust001/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a></p>
+    <p class="no-data-help"><a class="help-link" href="https://github.com/spatelpatidar/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a></p>
   </div><!-- /noData -->
+
+  <!-- ── Footer (Meter layout) ───────────────────────────────────────── -->
+  <div class="footer" id="footer">
+    <button class="footer-link" id="footerSettings" type="button" data-i18n="footerSettings">Settings</button>
+  </div>
 
   <!-- Hover readout for the sparklines. Fixed-position, so it never adds height
        to a popup Chrome already caps at 600px. -->

@@ -21,7 +21,7 @@ function scripts(dir, out = []) {
 	return out;
 }
 
-const files = ['src', 'userscript'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap((d) => scripts(d));
+const files = ['src'].filter((d) => fs.existsSync(path.join(ROOT, d))).flatMap((d) => scripts(d));
 
 test('Y01 there are scripts to check', () => {
 	assert.ok(files.includes('src/background/background.js'));

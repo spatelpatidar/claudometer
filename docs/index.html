@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Counter: track your claude.ai usage | Browser extension</title>
+<meta name="description" content="A free browser extension that shows your claude.ai session and weekly usage, token count and cache timer. Download the zip and load it in Chrome, Edge or Brave.">
+<meta name="theme-color" content="#d97757">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Claude Counter: track your claude.ai usage">
+<meta property="og:description" content="Session and weekly usage, token count and cache timer for claude.ai, in your browser.">
+<meta property="og:image" content="img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<script>
+try {
+  var t = localStorage.getItem('theme-preference');
+  if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+} catch (e) {}
+</script>
+<style>
+:root{
+  --coral:#d97757; --coral-dark:#b4532f; --coral-rgb:217,119,87;
+  --text:#0f172a; --dim:#64748b; --faint:#94a3b8; --line:#e2e8f0;
+  --bg1:#f8fafc; --bg2:#f1f5f9;
+  --glass:rgba(255,255,255,.7); --glass-line:rgba(255,255,255,.8);
+  --ease:cubic-bezier(.4,0,.2,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+}
+html.dark{
+  --text:#fff; --dim:#94a3b8; --faint:#64748b; --line:#334155;
+  --bg1:#0f172a; --bg2:#1e293b;
+  --glass:rgba(30,41,59,.7); --glass-line:rgba(51,65,85,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+body{
+  font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--text); line-height:1.6; min-height:100vh; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+  background:radial-gradient(rgba(var(--coral-rgb),.05) 1px,transparent 1px) 0 0/32px 32px, linear-gradient(180deg,var(--bg1),var(--bg2));
+}
+a{color:var(--coral);transition:color .25s var(--ease)} a:hover{color:var(--coral-dark)}
+.wrap{max-width:72rem;margin:0 auto;padding:0 24px}
+.center{text-align:center}
+
+/* smooth colour change when the theme flips (fallback when View Transitions are unavailable) */
+html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{
+  transition:background-color .5s var(--ease),color .5s var(--ease),border-color .5s var(--ease),box-shadow .5s var(--ease) !important;
+}
+
+/* View Transition: circular reveal from the toggle button */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}
+::view-transition-new(root){z-index:2}
+
+/* scroll progress bar */
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,#d97757,#b4532f);box-shadow:0 0 12px rgba(var(--coral-rgb),.6)}
+
+/* drifting background orbs */
+.orb{position:fixed;border-radius:50%;filter:blur(90px);pointer-events:none;z-index:-1;opacity:.35}
+.orb.a{width:420px;height:420px;top:-120px;left:-120px;background:rgba(var(--coral-rgb),.35);animation:drift1 22s ease-in-out infinite}
+.orb.b{width:360px;height:360px;bottom:-100px;right:-100px;background:rgba(180,83,47,.28);animation:drift2 26s ease-in-out infinite}
+html.dark .orb{opacity:.22}
+
+/* theme toggle */
+.toggle{position:fixed;top:24px;right:24px;z-index:50;width:48px;height:48px;border-radius:16px;cursor:pointer;
+  background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);
+  box-shadow:0 8px 24px rgba(0,0,0,.08);color:var(--dim);display:grid;place-items:center;overflow:hidden;
+  transition:box-shadow .3s var(--ease),transform .3s var(--spring),color .3s var(--ease),border-color .3s var(--ease);
+  animation:pop .7s var(--spring) .6s both}
+.toggle:hover{box-shadow:0 12px 32px rgba(var(--coral-rgb),.25);transform:translateY(-2px) scale(1.08);color:var(--coral);border-color:rgba(var(--coral-rgb),.4)}
+.toggle:active{transform:scale(.88)}
+.toggle:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.toggle svg{grid-area:1/1;width:20px;height:20px;transition:transform .6s var(--spring),opacity .35s var(--ease)}
+/* light mode: moon is visible (click to go dark), sun is parked */
+.toggle .sun{opacity:0;transform:rotate(-120deg) scale(.3)}
+.toggle .moon{opacity:1;transform:rotate(0) scale(1)}
+html.dark .toggle .sun{opacity:1;transform:rotate(0) scale(1)}
+html.dark .toggle .moon{opacity:0;transform:rotate(120deg) scale(.3)}
+.toggle:hover .sun{animation:none}
+html.dark .toggle:hover .sun{transform:rotate(90deg) scale(1.05)}
+.toggle:hover .moon{transform:rotate(-18deg) scale(1.05)}
+.toggle.spin svg{animation:wobble .6s var(--spring)}
+
+/* hero */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 24px}
+.hero-inner{max-width:64rem}
+.app-icon{display:inline-block;margin-bottom:48px;position:relative;filter:drop-shadow(0 24px 48px rgba(var(--coral-rgb),.25));animation:float 6s ease-in-out infinite}
+.app-icon::before{content:"";position:absolute;inset:-18px;border-radius:34%;border:2px solid rgba(var(--coral-rgb),.35);animation:ring 3s ease-out infinite}
+.app-icon::after{content:"";position:absolute;inset:-18px;border-radius:34%;border:2px solid rgba(var(--coral-rgb),.35);animation:ring 3s ease-out 1.5s infinite}
+.app-icon img{width:144px;height:144px;border-radius:28%;display:block;position:relative;z-index:1;transition:transform .5s var(--spring)}
+.app-icon:hover img{transform:scale(1.08) rotate(-4deg)}
+h1{font-size:clamp(40px,7vw,72px);line-height:1.05;letter-spacing:-.025em;font-weight:700;margin-bottom:24px}
+.grad{background:linear-gradient(135deg,#d97757,#b4532f,#e8946f,#d97757);background-size:300% 300%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 6s ease-in-out infinite}
+.tag{font-size:clamp(18px,2.4vw,24px);color:var(--dim);max-width:42rem;margin:0 auto 40px}
+.cta{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-bottom:40px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:12px;padding:16px 32px;font-size:18px;font-weight:600;border-radius:16px;text-decoration:none;
+  transition:transform .35s var(--spring),box-shadow .35s var(--ease),color .25s var(--ease),border-color .25s var(--ease),background-color .25s var(--ease)}
+.btn svg{width:20px;height:20px;transition:transform .35s var(--spring)}
+.btn:active{transform:scale(.95) !important}
+.btn:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.btn.primary{color:#fff;background:linear-gradient(135deg,#d97757,#b4532f);box-shadow:0 4px 16px rgba(var(--coral-rgb),.3);animation:glow 3s ease-in-out infinite}
+.btn.primary::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:left .7s var(--ease)}
+.btn.primary:hover{color:#fff;transform:translateY(-3px) scale(1.03);box-shadow:0 12px 28px rgba(var(--coral-rgb),.45);animation:none}
+.btn.primary:hover::after{left:130%}
+.btn.primary:hover svg{animation:bounceDown .8s ease-in-out infinite}
+.btn.ghost{color:var(--dim);border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(8px)}
+.btn.ghost:hover{color:var(--text);transform:translateY(-3px) scale(1.03);border-color:rgba(var(--coral-rgb),.4);box-shadow:0 12px 28px rgba(0,0,0,.1)}
+.btn.ghost:hover svg{transform:rotate(360deg) scale(1.1)}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:ripple .65s ease-out forwards;pointer-events:none}
+.btn.ghost .ripple{background:rgba(var(--coral-rgb),.3)}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;font-size:14px;color:var(--dim);border:1px solid var(--line);background:var(--glass);
+  transition:transform .3s var(--spring),border-color .3s var(--ease),box-shadow .3s var(--ease)}
+.badge:hover{transform:translateY(-2px);border-color:rgba(var(--coral-rgb),.4);box-shadow:0 8px 20px rgba(var(--coral-rgb),.15)}
+.badge svg{width:16px;height:16px;transition:transform .8s var(--ease)}
+.badge:hover svg{transform:rotate(360deg)}
+
+/* sections */
+section.block{padding:96px 24px}
+.head{text-align:center;margin-bottom:64px}
+h2{font-size:clamp(28px,4vw,36px);font-weight:700;margin-bottom:16px;position:relative;display:inline-block}
+h2::after{content:"";display:block;height:3px;border-radius:3px;margin:10px auto 0;width:0;background:linear-gradient(90deg,#d97757,#b4532f);transition:width .9s var(--ease) .3s}
+.head.in h2::after{width:64px}
+.head p{color:var(--dim);font-size:18px;max-width:42rem;margin:0 auto}
+
+/* glass cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.card{position:relative;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-line);
+  border-radius:24px;padding:32px;box-shadow:0 4px 24px rgba(0,0,0,.04);transition:transform .4s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease)}
+.card:hover{transform:translateY(-8px);border-color:rgba(var(--coral-rgb),.3);box-shadow:0 20px 40px rgba(var(--coral-rgb),.12),0 8px 16px rgba(0,0,0,.04)}
+.ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;margin-bottom:24px;color:var(--coral);
+  background:linear-gradient(135deg,rgba(var(--coral-rgb),.1),rgba(180,83,47,.1));border:1px solid rgba(var(--coral-rgb),.2);
+  transition:transform .5s var(--spring),background .3s var(--ease),color .3s var(--ease)}
+.ico svg{width:28px;height:28px;transition:transform .5s var(--spring)}
+.card:hover .ico{transform:rotate(-8deg) scale(1.12);background:linear-gradient(135deg,#d97757,#b4532f);color:#fff}
+.card:hover .ico svg{transform:scale(1.1) rotate(8deg)}
+.card h3{font-size:20px;font-weight:600;margin-bottom:12px;transition:color .3s var(--ease)}
+.card:hover h3{color:var(--coral)}
+.card p{color:var(--dim)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:8px;display:inline-block;transition:transform .3s var(--spring)}
+.pill:hover{transform:translateY(-3px) scale(1.12)}
+.reveal.in .pill{animation:pop .5s var(--spring) both}
+.reveal.in .pill:nth-child(1){animation-delay:.5s}.reveal.in .pill:nth-child(2){animation-delay:.65s}.reveal.in .pill:nth-child(3){animation-delay:.8s}
+.pill.g{color:#28cd41;background:rgba(40,205,65,.15)} .pill.o{color:#ff9500;background:rgba(255,149,0,.15)} .pill.r{color:#ff3b30;background:rgba(255,59,48,.15)}
+.pill.r{animation:none}
+.reveal.in .pill.r{animation:pop .5s var(--spring) .8s both,pulseRed 2.4s ease-in-out 1.6s infinite}
+
+/* preview */
+.shots{display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.shots img{width:300px;max-width:100%;border-radius:18px;border:1px solid var(--line);box-shadow:0 24px 48px rgba(0,0,0,.14),0 8px 16px rgba(0,0,0,.08);
+  transition:transform .5s var(--spring),box-shadow .5s var(--ease)}
+.shots img:nth-child(2){margin-top:40px}
+.shots img:hover{transform:translateY(-12px) scale(1.04) rotate(-1deg);box-shadow:0 32px 64px rgba(var(--coral-rgb),.25),0 12px 24px rgba(0,0,0,.12)}
+.shots img:nth-child(2):hover{transform:translateY(-12px) scale(1.04) rotate(1deg)}
+
+/* install */
+.steps{max-width:48rem;margin:0 auto;display:grid;gap:16px;position:relative}
+.steps::before{content:"";position:absolute;left:46px;top:40px;bottom:40px;width:2px;background:linear-gradient(180deg,rgba(var(--coral-rgb),.5),rgba(var(--coral-rgb),.05));transform-origin:top;transform:scaleY(0);transition:transform 1.4s var(--ease) .3s}
+.steps.in::before{transform:scaleY(1)}
+.step{display:flex;gap:20px;align-items:flex-start;padding:24px 28px}
+.step:hover{transform:translateX(8px)}
+.num{position:relative;z-index:1;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#d97757,#b4532f);
+  transition:transform .5s var(--spring)}
+.step:hover .num{transform:scale(1.2) rotate(360deg)}
+.reveal.in .num{animation:numPulse 2.8s ease-in-out 1s infinite}
+.step h3{font-size:18px;margin-bottom:4px} .step p{font-size:16px}
+code{font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:.9em;background:rgba(var(--coral-rgb),.1);padding:1px 6px;border-radius:6px;transition:background .3s var(--ease)}
+.step:hover code{background:rgba(var(--coral-rgb),.2)}
+.terminal{max-width:42rem;margin:32px auto 0;background:#1e293b;border:1px solid #334155;border-radius:20px;font-family:"SF Mono","Fira Code",Consolas,monospace;
+  box-shadow:0 24px 48px rgba(0,0,0,.12),0 8px 16px rgba(0,0,0,.08);overflow:hidden;transition:transform .4s var(--spring),box-shadow .4s var(--ease)}
+.terminal:hover{transform:translateY(-4px);box-shadow:0 32px 64px rgba(0,0,0,.2),0 8px 16px rgba(0,0,0,.08)}
+.terminal .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:linear-gradient(180deg,#334155,#1e293b);border-bottom:1px solid #475569;color:#94a3b8;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;transition:transform .3s var(--spring)} .dot.r{background:#ef4444} .dot.y{background:#eab308} .dot.g{background:#22c55e}
+.terminal:hover .dot{transform:scale(1.25)}
+.terminal:hover .dot.y{transition-delay:.05s}.terminal:hover .dot.g{transition-delay:.1s}
+.terminal .row{display:flex;align-items:center;gap:12px;padding:16px 24px;color:#e2e8f0;font-size:17px}
+.terminal .row b{color:#4ade80;font-weight:500;animation:nudge 1.6s ease-in-out infinite}
+.cursor{display:inline-block;width:9px;height:1.1em;background:#4ade80;vertical-align:text-bottom;margin-left:2px;animation:blink 1s steps(1) infinite}
+.terminal button{margin-left:auto;background:none;border:0;color:#64748b;cursor:pointer;padding:6px;border-radius:8px;display:grid;
+  transition:color .25s var(--ease),background .25s var(--ease),transform .3s var(--spring)}
+.terminal button:hover{color:#cbd5e1;background:rgba(255,255,255,.1);transform:scale(1.15)}
+.terminal button:active{transform:scale(.85)}
+.terminal button svg{grid-area:1/1;width:20px;height:20px}
+.terminal button .k{animation:checkPop .5s var(--spring)}
+.alt{margin-top:32px;color:var(--faint)}
+.alt a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;text-decoration:none;transition:background-size .35s var(--ease),color .25s var(--ease)}
+.alt a:hover{background-size:100% 1px}
+
+footer{padding:64px 24px;border-top:1px solid var(--line);text-align:center}
+footer .name{font-size:24px;font-weight:700;margin-bottom:28px;display:inline-block;transition:transform .4s var(--spring)}
+footer .name:hover{transform:scale(1.1) rotate(-2deg)}
+.links{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+.links a{position:relative;color:var(--dim);text-decoration:none;transition:color .25s var(--ease),transform .3s var(--spring)}
+.links a::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:100%;background:var(--coral);transform:scaleX(0);transform-origin:right;transition:transform .35s var(--ease)}
+.links a:hover{color:var(--text);transform:translateY(-2px)}
+.links a:hover::after{transform:scaleX(1);transform-origin:left}
+footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
+
+/* keyframes */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes up{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes left{from{opacity:0;transform:translateX(-60px) rotate(-3deg)}to{opacity:1;transform:none}}
+@keyframes right{from{opacity:0;transform:translateX(60px) rotate(3deg)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.35);opacity:0}}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes glow{0%,100%{box-shadow:0 4px 16px rgba(var(--coral-rgb),.3)}50%{box-shadow:0 8px 32px rgba(var(--coral-rgb),.55)}}
+@keyframes bounceDown{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+@keyframes wobble{0%{transform:rotate(0) scale(1)}40%{transform:rotate(25deg) scale(1.25)}100%{transform:rotate(0) scale(1)}}
+@keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(140px,100px)}}
+@keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-120px,-90px)}}
+@keyframes numPulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--coral-rgb),.5)}60%{box-shadow:0 0 0 12px rgba(var(--coral-rgb),0)}}
+@keyframes pulseRed{0%,100%{box-shadow:0 0 0 0 rgba(255,59,48,.45)}60%{box-shadow:0 0 0 8px rgba(255,59,48,0)}}
+@keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+@keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+@keyframes checkPop{0%{transform:scale(0) rotate(-90deg)}100%{transform:scale(1) rotate(0)}}
+
+.fade{opacity:0;animation:up .8s ease-out forwards}
+.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}.d4{animation-delay:.4s}.d5{animation-delay:.5s}
+.reveal{opacity:0}
+.reveal.in{animation:up .8s var(--ease) forwards}
+.shots.reveal.in{animation:none;opacity:1}
+.shots.reveal{opacity:1}
+.shots img{opacity:0}
+.shots.in img:nth-child(1){animation:left .9s var(--ease) .1s forwards}
+.shots.in img:nth-child(2){animation:right .9s var(--ease) .25s forwards}
+.head.reveal.in{animation:up .8s var(--ease) forwards}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition-duration:.01ms !important}
+  .fade,.reveal,.shots img{opacity:1 !important}
+  .orb,.progress{display:none}
+  .toggle{animation:none}
+}
+@media (max-width:640px){.shots img:nth-child(2){margin-top:0}.btn{padding:14px 24px;font-size:16px}.steps::before{left:42px}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="orb a"></div><div class="orb b"></div>
+
+<button class="toggle" id="theme" aria-label="Toggle dark mode">
+  <svg class="sun" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+  <svg class="moon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+</button>
+
+<header class="hero">
+  <div class="hero-inner center">
+    <div class="fade d1"><div class="app-icon"><img src="img/icon.png" alt="Claude Counter"></div></div>
+    <h1 class="fade d2">Track Your <span class="grad">claude.ai</span> Usage</h1>
+    <p class="tag fade d3">See your session and weekly limits, token count and cache timer at a glance. A lightweight browser extension for power users.</p>
+    <div class="cta fade d4">
+      <a class="btn primary" id="dl" href="claude-counter-extension.zip" download>
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Download the zip
+      </a>
+      <a class="btn ghost" href="https://github.com/spatelpatidar/claude-counter">
+        <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <div class="badge fade d5" id="badge">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M21.17 8H12M3.95 6.06 8.54 14M10.88 21.94 15.46 14"/></svg>
+      Works in Chrome, Edge and Brave (version 116 or newer)
+    </div>
+  </div>
+</header>
+
+<section class="block">
+  <div class="wrap">
+    <div class="head reveal">
+      <h2>Everything you need to stay informed</h2>
+      <p>Built for people who use Claude all day and do not want to be cut off in the middle of a task.</p>
+    </div>
+    <div class="grid">
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <h3>Usage bar above the chat box</h3><p>Session (5 hour) and weekly bars with reset countdowns, a pace marker, a limit forecast and a messages-left estimate, right where you type.</p></div>
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg></div>
+        <h3>Toolbar badge and popup</h3><p>The session percentage sits on the toolbar icon. The popup adds per-model weekly caps (Fable, Opus, Sonnet, Design), your plan and extra credits.</p></div>
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <h3>Status colours</h3><p>Green under 50%, orange from 50%, red from 80%, with a flame when you are on course to hit the limit early.</p>
+        <div class="pills"><span class="pill g">Safe</span><span class="pill o">Warning</span><span class="pill r">Critical</span></div></div>
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg></div>
+        <h3>Smart alerts</h3><p>Desktop notifications at 80% and 95% (you can change both) and when a limit resets. You hear about it before you hit the wall.</p></div>
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg></div>
+        <h3>History and export</h3><p>A trend line under each bar, up to 30 days of history, and export to JSON or CSV for your own charts.</p></div>
+      <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg></div>
+        <h3>Private by design</h3><p>It reads the same usage data claude.ai already shows you, inside your browser. No account, no tracking, nothing sent to us.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="head reveal"><h2>A look at the popup</h2><p>Light or dark, it follows your system.</p></div>
+    <div class="shots reveal">
+      <img src="img/popup-light.png" alt="Claude Counter popup in light mode">
+      <img src="img/popup-dark.png" alt="Claude Counter popup in dark mode">
+    </div>
+  </div>
+</section>
+
+<section class="block" id="installation">
+  <div class="wrap">
+    <div class="head reveal"><h2>Install in a minute</h2><p>No store account needed. Download, unzip and load it in your browser.</p></div>
+    <div class="steps reveal-group" id="steps">
+      <div class="card step reveal"><div class="num">1</div><div><h3>Download and unzip</h3><p>Use the Download button above, then unzip the file into a folder you will keep. The browser reads the extension from that folder.</p></div></div>
+      <div class="card step reveal"><div class="num">2</div><div><h3>Open the extensions page</h3><p>Go to the address below (<code>edge://extensions</code> in Edge) and turn on <strong>Developer mode</strong>.</p></div></div>
+      <div class="card step reveal"><div class="num">3</div><div><h3>Load unpacked</h3><p>Click <strong>Load unpacked</strong> and pick the unzipped folder, the one with <code>manifest.json</code>. Open claude.ai and the bar shows above the chat box.</p></div></div>
+    </div>
+    <div class="terminal reveal">
+      <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:12px">Address bar</span></div>
+      <div class="row"><b>&gt;</b><code style="background:none;padding:0;font-size:inherit">chrome://extensions</code><span class="cursor"></span>
+        <button id="copy" title="Copy to clipboard" aria-label="Copy to clipboard">
+          <svg class="c" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <svg class="k" style="display:none;color:#4ade80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="alt center reveal">To update, unzip the new version over the old folder and press reload on the extension card. Releases are also on
+      <a href="https://github.com/spatelpatidar/claude-counter/releases">GitHub Releases</a>.</p>
+  </div>
+</section>
+
+<footer>
+  <span class="name grad">Claude Counter</span>
+  <div class="links">
+    <a href="https://github.com/spatelpatidar/claude-counter">GitHub</a>
+    <a href="https://github.com/spatelpatidar/claude-counter/releases">Releases</a>
+    <a href="https://github.com/spatelpatidar/claude-counter/issues">Issues</a>
+  </div>
+  <small>Claude Counter is not affiliated with or endorsed by Anthropic.</small>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- theme toggle with circular reveal ---------- */
+  var toggleBtn = document.getElementById('theme');
+  function applyTheme(next) {
+    root.classList.toggle('dark', next === 'dark');
+    try { localStorage.setItem('theme-preference', next); } catch (e) {}
+  }
+  toggleBtn.addEventListener('click', function (ev) {
+    var next = root.classList.contains('dark') ? 'light' : 'dark';
+    toggleBtn.classList.remove('spin'); void toggleBtn.offsetWidth; toggleBtn.classList.add('spin');
+
+    if (!reduce && document.startViewTransition) {
+      var r = toggleBtn.getBoundingClientRect();
+      var x = r.left + r.width / 2, y = r.top + r.height / 2;
+      var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      var vt = document.startViewTransition(function () { applyTheme(next); });
+      vt.ready.then(function () {
+        root.animate(
+          { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + end + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 700, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }).catch(function () {});
+    } else {
+      root.classList.add('theme-anim');
+      applyTheme(next);
+      setTimeout(function () { root.classList.remove('theme-anim'); }, 600);
+    }
+  });
+
+  /* ---------- copy button ---------- */
+  document.getElementById('copy').addEventListener('click', function () {
+    var b = this;
+    try { navigator.clipboard.writeText('chrome://extensions'); } catch (e) {}
+    var c = b.querySelector('.c'), k = b.querySelector('.k');
+    c.style.display = 'none'; k.style.display = 'block';
+    k.style.animation = 'none'; void k.offsetWidth; k.style.animation = '';
+    setTimeout(function () { c.style.display = ''; k.style.display = 'none'; }, 2000);
+  });
+
+  /* ---------- button ripple ---------- */
+  document.querySelectorAll('.btn').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+      var r = btn.getBoundingClientRect(), size = Math.max(r.width, r.height);
+      var s = document.createElement('span');
+      s.className = 'ripple';
+      s.style.width = s.style.height = size + 'px';
+      s.style.left = (e.clientX - r.left - size / 2) + 'px';
+      s.style.top = (e.clientY - r.top - size / 2) + 'px';
+      btn.appendChild(s);
+      setTimeout(function () { s.remove(); }, 700);
+    });
+  });
+
+  /* ---------- scroll reveal with stagger ---------- */
+  var els = document.querySelectorAll('.reveal');
+  document.querySelectorAll('.grid, .steps').forEach(function (group) {
+    group.querySelectorAll('.reveal').forEach(function (el, i) { el.style.animationDelay = (i * 0.12) + 's'; });
+  });
+  if (!('IntersectionObserver' in window) || reduce) {
+    els.forEach(function (e) { e.style.opacity = 1; e.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+    els.forEach(function (e) { io.observe(e); });
+    var stepsEl = document.getElementById('steps');
+    if (stepsEl) {
+      new IntersectionObserver(function (en, o) {
+        if (en[0].isIntersecting) { stepsEl.classList.add('in'); o.disconnect(); }
+      }, { threshold: 0.2 }).observe(stepsEl);
+    }
+  }
+
+  /* ---------- scroll progress bar ---------- */
+  var bar = document.getElementById('progress'), ticking = false;
+  function upd() {
+    var h = document.documentElement.scrollHeight - innerHeight;
+    bar.style.transform = 'scaleX(' + (h > 0 ? Math.min(scrollY / h, 1) : 0) + ')';
+    ticking = false;
+  }
+  addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+  upd();
+
+  /* ---------- show the latest release number when GitHub has one ---------- */
+  fetch('https://api.github.com/repos/spatelpatidar/claude-counter/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (rel && rel.tag_name) document.getElementById('badge').lastChild.textContent = ' Latest release ' + rel.tag_name + '. Works in Chrome, Edge and Brave (116+)';
+    }).catch(function () {});
+})();
+</script>
+</body>
+</html>

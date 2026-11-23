@@ -2,6 +2,20 @@
 
 All notable changes to the Claude Counter extension will be documented in this file.
 
+## [2.3.0] - 2026-11-23
+
+### Added
+- **Meter layout**, now the default for new installs: large cards with a status pill (Safe under 50%, Warning from 50%, Critical from 80%), a 36 px percentage, an 8 px bar, a clock on the reset line and a flame when the pace forecast says the limit arrives before the reset. The design follows the [ClaudeMeter](https://github.com/eddmann/ClaudeMeter) macOS app (MIT, see THIRD_PARTY_NOTICES.md). The **Meter theme** follows the system light or dark setting. Anyone who already picked a layout or theme keeps it.
+- **Download page** in `docs/` (static HTML) and a `pages.yml` workflow that publishes it with a fresh extension zip.
+- **New app icon** (all sizes, plus `icons/icon.svg`).
+
+### Changed
+- Help links point to `spatelpatidar/claude-counter`.
+- The README and screenshot are new.
+
+### Removed
+- The userscript. Claude Counter is a browser extension only.
+
 ## [2.2.0] - 2026-11-22
 
 Features added from [Claude Monitor](https://github.com/claude-monitor/claude-monitor-browser-extension) v1.23.1 (MIT, see THIRD_PARTY_NOTICES.md).

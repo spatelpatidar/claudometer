@@ -6,7 +6,7 @@ const USAGE_URL   = 'https://claude.ai/settings/usage';
 const SIGN_IN_URL = 'https://claude.ai/login';
 // Free plans have no usage page; their limits arrive with the next reply in the chat.
 const CHAT_URL    = 'https://claude.ai/new';
-const HELP_URL    = 'https://github.com/gust001/claude-counter/issues';
+const HELP_URL    = 'https://github.com/spatelpatidar/claude-counter/issues';
 
 // Must match FETCH_FAIL_STALE in background.js.
 const FETCH_FAIL_STALE = 2;
@@ -214,6 +214,100 @@ function applyColor(pctEl, barEl, pct) {
     pctEl.classList.toggle(c, c === cls);
     barEl.classList.toggle(c, c === cls);
   });
+  setStatus(pctEl.closest('.card'), pct);
+}
+
+// ── Status pill and at-risk flame (Meter layout) ─────────────────────────
+// Same thresholds as the bar colours: under 50% safe, 50 to 79 warning, 80 and
+// up critical. The pill and the flame are built here once and shown by the
+// Meter layout's CSS; other layouts never display them.
+
+const STATUS_NAMES = { green: 'safe', yellow: 'warning', red: 'critical' };
+const STATUS_KEYS  = { safe: 'statusSafe', warning: 'statusWarning', critical: 'statusCritical' };
+
+function svgIcon(paths, cls) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  if (cls) svg.setAttribute('class', cls);
+  for (const [tag, attrs] of paths) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    svg.append(node);
+  }
+  return svg;
+}
+
+const ICON_PATHS = {
+  safe: [['circle', { cx: 12, cy: 12, r: 10 }], ['path', { d: 'm9 12 2 2 4-4' }]],
+  warning: [
+    ['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }],
+    ['path', { d: 'M12 9v4' }], ['path', { d: 'M12 17h.01' }]
+  ],
+  critical: [
+    ['path', { d: 'm15 9-6 6' }], ['path', { d: 'm9 9 6 6' }],
+    ['path', { d: 'M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z' }]
+  ],
+  clock: [['circle', { cx: 12, cy: 12, r: 10 }], ['polyline', { points: '12 6 12 12 16 14' }]],
+  flame: [['path', { d: 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z' }]]
+};
+
+function buildStatusBadge() {
+  const badge = document.createElement('span');
+  badge.className = 'status-badge';
+  badge.hidden = true;
+  for (const name of Object.keys(STATUS_KEYS)) badge.append(svgIcon(ICON_PATHS[name], `status-icon i-${name}`));
+  const label = document.createElement('span');
+  label.className = 'status-label';
+  badge.append(label);
+  return badge;
+}
+
+function buildRiskFlame() {
+  const flame = svgIcon(ICON_PATHS.flame, 'risk-flame');
+  flame.setAttribute('role', 'img');
+  flame.setAttribute('aria-label', msg('atRiskTitle'));
+  const title = document.createElementNS(SVG_NS, 'title');
+  title.textContent = msg('atRiskTitle');
+  flame.prepend(title);
+  flame.style.display = 'none';
+  return flame;
+}
+
+// Adds the pill to every card header, and a clock to every reset line; the
+// session and weekly reset lines also get the flame.
+function decorateCards() {
+  document.querySelectorAll('.card').forEach(card => {
+    const header = card.querySelector('.card-header');
+    if (header && !header.querySelector('.status-badge')) {
+      header.insertBefore(buildStatusBadge(), header.querySelector('.card-pct'));
+    }
+    const row = card.querySelector('.reset-row');
+    if (row && !row.querySelector('.reset-clock')) {
+      row.prepend(svgIcon(ICON_PATHS.clock, 'reset-clock'));
+      if (card.id === 'sessionCard' || card.id === 'weeklyCard') row.append(buildRiskFlame());
+    }
+  });
+}
+
+function setStatus(card, pct) {
+  const badge = card?.querySelector('.status-badge');
+  if (!badge) return;
+  const status = STATUS_NAMES[colorClass(pct)];
+  card.dataset.status = status;
+  badge.dataset.status = status;
+  badge.querySelector('.status-label').textContent = msg(STATUS_KEYS[status]);
+  badge.hidden = false;
+}
+
+function setRisk(cardEl, atRisk) {
+  const flame = cardEl?.querySelector('.risk-flame');
+  if (flame) flame.style.display = atRisk ? '' : 'none';
 }
 
 // Drive a ring gauge from a percentage. pathLength=100 means the dash value is
@@ -228,10 +322,11 @@ function setRing(valEl, txtEl, pct, label) {
 
 // ── Theme ───────────────────────────────────────────────────────────────────
 
-const THEMES = ['clay', 'slate', 'violet', 'midnight', 'paper', 'cool'];
+const THEMES = ['meter', 'clay', 'slate', 'violet', 'midnight', 'paper', 'cool'];
+const DEFAULT_THEME = 'meter';
 
 function applyTheme(theme) {
-  const t = THEMES.includes(theme) ? theme : 'clay';
+  const t = THEMES.includes(theme) ? theme : DEFAULT_THEME;
   document.documentElement.setAttribute('data-theme', t);
   themeSwatches?.querySelectorAll('.theme-swatch').forEach(sw => {
     const on = sw.dataset.theme === t;
@@ -241,7 +336,7 @@ function applyTheme(theme) {
 }
 
 function setTheme(theme) {
-  const t = THEMES.includes(theme) ? theme : 'clay';
+  const t = THEMES.includes(theme) ? theme : DEFAULT_THEME;
   applyTheme(t);
   chrome.storage.local.set({ theme: t });
   mirrorTheme(t);
@@ -260,13 +355,15 @@ function readThemeMirror() {
 
 // ── Layout (Mixed / Grid / List; selectable from the View menu) ───────────────
 
-// 'classic' is the original design (the base CSS with no layout overrides). It
-// stays the default so existing users keep the UI they installed for; the other
-// three are opt-in from the View menu.
-const LAYOUTS = ['classic', 'hybrid', 'bento', 'list'];
+// 'meter' is the default: large cards with a status pill, in the style of the
+// ClaudeMeter menu bar app. 'classic' is the original design (the base CSS with
+// no layout overrides); the others are opt-in from the View menu. Anyone who
+// already picked a layout keeps it.
+const LAYOUTS = ['meter', 'classic', 'hybrid', 'bento', 'list'];
+const DEFAULT_LAYOUT = 'meter';
 
 function applyLayout(layout) {
-  const l = LAYOUTS.includes(layout) ? layout : 'classic';
+  const l = LAYOUTS.includes(layout) ? layout : DEFAULT_LAYOUT;
   document.documentElement.setAttribute('data-layout', l);
   layoutOptions?.querySelectorAll('.layout-option').forEach(opt => {
     opt.setAttribute('aria-pressed', opt.dataset.layout === l ? 'true' : 'false');
@@ -274,7 +371,7 @@ function applyLayout(layout) {
 }
 
 function setLayout(layout) {
-  const l = LAYOUTS.includes(layout) ? layout : 'classic';
+  const l = LAYOUTS.includes(layout) ? layout : DEFAULT_LAYOUT;
   applyLayout(l);
   chrome.storage.local.set({ layout: l });
   mirrorLayout(l);
@@ -620,6 +717,10 @@ function renderPace(data) {
   const weekly = paceLine(forecastState?.weekly, data?.weekly, SPARK_WEEKLY_SPAN, true);
   setPaceRow(sessionForecast, session?.text, '', Boolean(session?.ahead));
   setPaceRow(weeklyForecast, weekly?.text, '', Boolean(weekly?.ahead));
+  // The flame: the forecast says the limit is reached before the reset, or the
+  // reading is well ahead of an even pace.
+  setRisk(sessionCard, Boolean(session));
+  setRisk(weeklyCard, Boolean(weekly));
   setPaceMark(sessionTick, sessionRingTick, paceStanding(data?.session, SPARK_SESSION_SPAN));
   setPaceMark(weeklyTick, weeklyRingTick, paceStanding(data?.weekly, SPARK_WEEKLY_SPAN));
   const left = spent ? null : msgsLeftFor(data?.session);
@@ -1664,7 +1765,9 @@ chrome.storage.onChanged.addListener((changes) => {
 
 // ── Init ──────────────────────────────────────────────────────────────────
 
+decorateCards();
 applyI18n();
 applyTheme(readThemeMirror());     // sync, pre-storage: avoids the theme flash
 applyLayout(readLayoutMirror());   // same, for the layout
+document.getElementById('footerSettings')?.addEventListener('click', () => document.getElementById('settingsBtn')?.click());
 loadData();
