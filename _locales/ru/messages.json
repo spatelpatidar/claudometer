@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Claude Counter",
+    "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
+  },
+  "extDescription": {
+    "message": "Счётчик токенов, таймер кэша и актуальные лимиты использования для claude.ai: значок на панели, уведомления и история.",
+    "description": "Short description shown in the stores and the browser (max 132 characters)."
+  }
+}

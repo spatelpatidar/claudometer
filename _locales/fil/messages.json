@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Claude Counter",
+    "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
+  },
+  "extDescription": {
+    "message": "Bilang ng token, cache timer at live na limitasyon sa paggamit para sa claude.ai, may toolbar badge, mga alerto at history.",
+    "description": "Short description shown in the stores and the browser (max 132 characters)."
+  }
+}

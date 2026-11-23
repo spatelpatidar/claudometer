@@ -1,0 +1,619 @@
+{
+  "extName": {
+    "message": "Claude Counter",
+    "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
+  },
+  "extDescription": {
+    "message": "Token-Zähler, Cache-Timer und Live-Nutzungslimits für claude.ai, mit Toolbar-Badge, Warnungen und Verlauf.",
+    "description": "Short description shown in the stores and the browser (max 132 characters)."
+  },
+  "intervalTitle": {
+    "message": "Aktualisierungsintervall"
+  },
+  "displayOptions": {
+    "message": "Anzeigeoptionen"
+  },
+  "metrics": {
+    "message": "Metriken"
+  },
+  "selectAll": {
+    "message": "Alle auswählen"
+  },
+  "deselectAll": {
+    "message": "Alle abwählen"
+  },
+  "fableWeekly": {
+    "message": "Fable 5 wöchentlich"
+  },
+  "opusWeekly": {
+    "message": "Opus wöchentlich"
+  },
+  "sonnetWeekly": {
+    "message": "Sonnet wöchentlich"
+  },
+  "routineRuns": {
+    "message": "Routine-Läufe"
+  },
+  "extraCredits": {
+    "message": "Zusatzguthaben"
+  },
+  "menuDesign": {
+    "message": "Design"
+  },
+  "layoutClassic": {
+    "message": "Klassisch"
+  },
+  "layoutClassicDesc": {
+    "message": "Ursprüngliches Design"
+  },
+  "layoutMixed": {
+    "message": "Gemischt"
+  },
+  "layoutMixedDesc": {
+    "message": "Ringe + Liste"
+  },
+  "layoutGrid": {
+    "message": "Raster"
+  },
+  "layoutGridDesc": {
+    "message": "Karten mit Ringen"
+  },
+  "layoutList": {
+    "message": "Liste"
+  },
+  "layoutListDesc": {
+    "message": "Kompakte Zeilen"
+  },
+  "trendLine": {
+    "message": "Trendlinie"
+  },
+  "trendWaiting": {
+    "message": "Noch zu wenig Verlauf"
+  },
+  "trendWaitingFor": {
+    "message": "$P1$: noch zu wenig Verlauf",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceMarker": {
+    "message": "Tempo-Markierung"
+  },
+  "menuTheme": {
+    "message": "Farbschema"
+  },
+  "themeAria": {
+    "message": "Farbschema $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsHistory": {
+    "message": "Einstellungen und Verlauf"
+  },
+  "refreshTitle": {
+    "message": "Nutzungsdaten aktualisieren"
+  },
+  "signedOutStale": {
+    "message": "Abgemeldet: Daten veraltet"
+  },
+  "lastUpdateUnknown": {
+    "message": "Letzte Aktualisierung unbekannt"
+  },
+  "signIn": {
+    "message": "Anmelden →"
+  },
+  "couldntRefresh": {
+    "message": "Aktualisierung fehlgeschlagen: Daten veraltet"
+  },
+  "retry": {
+    "message": "Erneut versuchen"
+  },
+  "currentSession": {
+    "message": "Aktuelle Sitzung"
+  },
+  "weeklyAll": {
+    "message": "Wöchentlich · alle Modelle"
+  },
+  "weeklyIncludes": {
+    "message": "Umfasst Fable 5, Opus, Sonnet und Haiku"
+  },
+  "subcapNote": {
+    "message": "Modelllimits werden mit dem Wochenlimit zurückgesetzt"
+  },
+  "dailyRoutineRuns": {
+    "message": "Tägliche Routine-Läufe"
+  },
+  "dontShowAgain": {
+    "message": "Nicht mehr anzeigen"
+  },
+  "dismiss": {
+    "message": "Schließen"
+  },
+  "neverUpdated": {
+    "message": "Nie aktualisiert"
+  },
+  "opensClaudeTab": {
+    "message": "Öffnet claude.ai in einem neuen Tab"
+  },
+  "openUsagePage": {
+    "message": "Nutzungsseite öffnen"
+  },
+  "turnOn": {
+    "message": "Aktivieren"
+  },
+  "alertsNudgeText": {
+    "message": "Benachrichtigungen bei $P1$ % und $P2$ %",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "openClaude": {
+    "message": "claude.ai öffnen"
+  },
+  "noDataLine1": {
+    "message": "Noch keine Nutzungsdaten."
+  },
+  "noDataLine2": {
+    "message": "Klicke unten, um deine Daten zu laden."
+  },
+  "openUsagePageBtn": {
+    "message": "Claude-Nutzungsseite öffnen"
+  },
+  "resettingSoon": {
+    "message": "Wird gleich zurückgesetzt"
+  },
+  "resetsIn": {
+    "message": "Reset in $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durDH": {
+    "message": "$P1$ T. $P2$ Std.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "durHM": {
+    "message": "$P1$ Std. $P2$ Min.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "durH": {
+    "message": "$P1$ Std.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durM": {
+    "message": "$P1$ Min.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "intervalOpt": {
+    "message": "$P1$m",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "justUpdated": {
+    "message": "Gerade aktualisiert"
+  },
+  "updatedAgo": {
+    "message": "Vor $P1$ aktualisiert",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "updatedAt": {
+    "message": "Aktualisiert am $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateAgo": {
+    "message": "Letzte Aktualisierung vor $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateAt": {
+    "message": "Letzte Aktualisierung: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateNow": {
+    "message": "Letzte Aktualisierung: gerade eben"
+  },
+  "noDataCaptured": {
+    "message": "Noch keine Daten erfasst"
+  },
+  "notYetUsed": {
+    "message": "Noch nicht genutzt"
+  },
+  "weeklyLimitLbl": {
+    "message": "Wochenlimit"
+  },
+  "resetTimeUnknown": {
+    "message": "Reset-Zeit unbekannt"
+  },
+  "resetDayUnknown": {
+    "message": "Reset-Tag unbekannt"
+  },
+  "balance": {
+    "message": "Guthaben $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "resetsMonthly": {
+    "message": "Monatlicher Reset"
+  },
+  "sparkSession": {
+    "message": "Sitzung"
+  },
+  "sparkWeekly": {
+    "message": "Wöchentlich"
+  },
+  "sparkSpent": {
+    "message": "Diesen Monat ausgegeben"
+  },
+  "sparkRange": {
+    "message": "$P1$: $P2$ bis $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "spendLimitMonthly": {
+    "message": "Monatliches Ausgabenlimit erreicht"
+  },
+  "spendLimitOrg": {
+    "message": "Ausgabenlimit erreicht (Organisation)"
+  },
+  "spendLimit": {
+    "message": "Ausgabenlimit erreicht"
+  },
+  "resetsDaily": {
+    "message": "Täglicher Reset"
+  },
+  "errAuth": {
+    "message": "Aktualisierung fehlgeschlagen: bei claude.ai anmelden"
+  },
+  "errOrg": {
+    "message": "Aktualisierung fehlgeschlagen: keine Organisation gefunden"
+  },
+  "errFree": {
+    "message": "Free-Plan: Aktualisierung nach jeder Nachricht"
+  },
+  "errRejected": {
+    "message": "Aktualisierung fehlgeschlagen: unerwartete Antwort von claude.ai"
+  },
+  "errUnreachable": {
+    "message": "Aktualisierung fehlgeschlagen: claude.ai nicht erreichbar"
+  },
+  "optTitle": {
+    "message": "Claude Counter: Einstellungen"
+  },
+  "optNotifications": {
+    "message": "Benachrichtigungen"
+  },
+  "optAlertMe": {
+    "message": "Benachrichtigen, wenn die Nutzung eine Schwelle überschreitet"
+  },
+  "optWarn": {
+    "message": "Warnschwelle"
+  },
+  "optCrit": {
+    "message": "Kritische Schwelle"
+  },
+  "optSendTest": {
+    "message": "Testbenachrichtigung senden"
+  },
+  "optHistory": {
+    "message": "Verlauf"
+  },
+  "optKeepFor": {
+    "message": "Verlauf aufbewahren für"
+  },
+  "optDays": {
+    "message": "$P1$ Tage",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSnapshots": {
+    "message": "Gespeicherte Messpunkte"
+  },
+  "optHistoryHint": {
+    "message": "Nutzung, bezahlte Ausgaben und Prepaid-Guthaben werden bei jeder erfolgreichen Aktualisierung lokal gespeichert, etwa alle 10 Minuten. Der Verlauf liegt nur in diesem Browser. Im Export bleibt ein fehlender Wert leer: Die Daten waren nicht verfügbar, nicht null."
+  },
+  "optExportJson": {
+    "message": "JSON exportieren"
+  },
+  "optExportCsv": {
+    "message": "CSV exportieren"
+  },
+  "optClearHistory": {
+    "message": "Verlauf löschen"
+  },
+  "stPermDenied": {
+    "message": "Berechtigung verweigert"
+  },
+  "stSaved": {
+    "message": "Gespeichert"
+  },
+  "stHistoryCleared": {
+    "message": "Verlauf gelöscht"
+  },
+  "stNoHistory": {
+    "message": "Noch kein Verlauf"
+  },
+  "stExported": {
+    "message": "Exportiert"
+  },
+  "testSuffix": {
+    "message": "(Test)"
+  },
+  "nbSession": {
+    "message": "Claude-Sitzung"
+  },
+  "nbWeekly": {
+    "message": "Claude-Wochenlimit"
+  },
+  "nbFable": {
+    "message": "Fable 5 Wochenlimit"
+  },
+  "nbOpus": {
+    "message": "Opus Wochenlimit"
+  },
+  "nbSonnet": {
+    "message": "Sonnet Wochenlimit"
+  },
+  "nbDesign": {
+    "message": "Claude Design Wochenlimit"
+  },
+  "notifTitle": {
+    "message": "$P1$ bei $P2$ %",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "almostResets": {
+    "message": "Fast am Limit, Reset in $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "almostLimit": {
+    "message": "Fast am Limit"
+  },
+  "approaching": {
+    "message": "Limit bald erreicht"
+  },
+  "barTitle": {
+    "message": "$P1$: $P2$ % genutzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "barTitleReset": {
+    "message": "$P1$: $P2$ % genutzt, Reset in $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "barStale": {
+    "message": "veraltet"
+  },
+  "barFreeWaiting": {
+    "message": "Deine Free-Limits erscheinen nach deiner nächsten Nachricht"
+  },
+  "barNotLoaded": {
+    "message": "Nutzung noch nicht geladen"
+  },
+  "barAria": {
+    "message": "Claude-Nutzung"
+  },
+  "tipResetsAt": {
+    "message": "$P1$: $P2$ % genutzt, Reset $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "tipSignIn": {
+    "message": "Bei claude.ai anmelden, um zu aktualisieren"
+  },
+  "notifResetTitle": {
+    "message": "Claude-Sitzung zurückgesetzt"
+  },
+  "notifResetBody": {
+    "message": "Deine Claude-Sitzung steht wieder bei 0 %."
+  },
+  "notifResetWeeklyTitle": {
+    "message": "$P1$ zurückgesetzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifResetWeeklyBody": {
+    "message": "Wieder bei 0 %."
+  },
+  "forecastLine": {
+    "message": "Bei diesem Tempo: Limit ~$P1$ (Reset $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "forecastAt": {
+    "message": "Bei diesem Tempo: Limit ~$P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "barForecastShort": {
+    "message": "Limit ~$P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgsLeft": {
+    "message": "≈ $P1$ Nachr. übrig",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgsLeftTitle": {
+    "message": "Geschätzt aus deinen letzten $P1$ Nachrichten; hängt von Modell und Länge ab",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceEven": {
+    "message": "Gleichmäßiges Tempo bis zum Reset: $P1$ % bis jetzt",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceAhead": {
+    "message": "Schneller als gleichmäßig ($P1$ % bis jetzt)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceWithin": {
+    "message": "Im gleichmäßigen Tempo ($P1$ % bis jetzt)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "somethingWrong": {
+    "message": "Stimmt etwas nicht?"
+  },
+  "emptySignedOutTitle": {
+    "message": "Bei claude.ai anmelden"
+  },
+  "emptySignedOutText": {
+    "message": "Claude Counter liest deine Limits über deinen claude.ai-Login. Melde dich an und öffne dieses Fenster dann erneut."
+  },
+  "emptyOrgTitle": {
+    "message": "Für dieses Konto wurde keine Claude-Organisation gefunden"
+  },
+  "emptyOrgText": {
+    "message": "Melde dich bei claude.ai mit dem Konto an, mit dem du chattest, und versuche es dann erneut."
+  },
+  "emptyFailTitle": {
+    "message": "Deine Nutzung konnte noch nicht gelesen werden"
+  },
+  "emptyLoading": {
+    "message": "Deine Nutzung wird von claude.ai gelesen…"
+  },
+  "orgSelectTitle": {
+    "message": "Angezeigte Claude-Organisation"
+  },
+  "optNotifHintReset": {
+    "message": "Gilt für Sitzung, Wochenlimit und Modelllimits. Jede Warnung kommt einmal pro Zeitraum, und noch einmal, wenn eines davon zurückgesetzt wird, nachdem es die Warnschwelle überschritten hat."
+  },
+  "freeTitle": {
+    "message": "Deine Limits im Free-Plan sehen"
+  }
+}

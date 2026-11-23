@@ -1,0 +1,1127 @@
+/* Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension), MIT License, Copyright (c) Digital Advanced Solutions. */
+/* ─── Claude Counter: Popup UI ───────────────────────────────────────
+   Warm-dark "Anthropic-honest" theme: warm near-black surfaces, clay accent
+   (the real Anthropic signature, not the generic AI-purple), semantic
+   green/amber/red reserved for usage state. */
+
+:root {
+  /* Warm near-black surfaces (low chroma toward orange) */
+  --bg-0:      #15110e;  /* body */
+  --bg-1:      #1e1916;  /* header, cards, footer */
+  --bg-2:      #271f1b;  /* controls */
+  --bg-3:      #322820;  /* tracks, hover */
+  --border:    #352c26;  /* hairlines */
+  --border-lt: #45392f;  /* hover / control borders */
+
+  /* Warm ink, all AA on --bg-1 */
+  --text-pri:  #f4eee7;
+  --text-sec:  #b9ada1;
+  --text-dim:  #9c9286;
+
+  /* Clay accent: the real Anthropic color */
+  --accent:        #d97757;  /* fills, logo, selection */
+  --accent-bright: #ea9576;  /* text / links / hover on dark */
+  --accent-ink:    #1b1410;  /* text ON clay fills */
+
+  /* Semantic usage state (data, never decoration) */
+  --green:  #5bc98c;
+  --yellow: #f2b53c;
+  --red:    #f0655a;
+
+  --radius:    12px;
+  --radius-sm: 8px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ── Themes (user-selectable; override the :root/Clay defaults) ──────────────
+   Surface + accent only. Dark themes share the bright semantic set; light
+   themes re-tune --green/--yellow/--red for contrast on white. */
+
+:root[data-theme="slate"] {
+  --bg-0:#0d0f13; --bg-1:#151921; --bg-2:#1d222c; --bg-3:#283040;
+  --border:#273040; --border-lt:#39455c;
+  --text-pri:#e9edf3; --text-sec:#a4aebe; --text-dim:#7f8a9a;
+  --accent:#4a9eff; --accent-bright:#74b6ff; --accent-ink:#04121f;
+}
+
+:root[data-theme="violet"] {
+  --bg-0:#0d0d10; --bg-1:#16161d; --bg-2:#1e1e28; --bg-3:#26263a;
+  --border:#2e2e44; --border-lt:#3a3a58;
+  --text-pri:#e8e8f0; --text-sec:#a6aac6; --text-dim:#8b8fb0;
+  --accent:#8250dc; --accent-bright:#a875f5; --accent-ink:#ffffff;
+}
+
+:root[data-theme="midnight"] {
+  --bg-0:#050507; --bg-1:#0e0e11; --bg-2:#16161b; --bg-3:#1f1f28;
+  --border:#20202b; --border-lt:#2f2f3c;
+  --text-pri:#f5f5f8; --text-sec:#b6b9c4; --text-dim:#8a8e9c;
+  --accent:#d97757; --accent-bright:#ea9576; --accent-ink:#1b1410;
+}
+
+:root[data-theme="paper"] {
+  --bg-0:#ffffff; --bg-1:#faf9f7; --bg-2:#f1efeb; --bg-3:#e8e3dc;
+  --border:#e7e2db; --border-lt:#d8d1c8;
+  --text-pri:#1c1813; --text-sec:#6b6258; --text-dim:#756b5f;
+  --accent:#b85a36; --accent-bright:#a8481f; --accent-ink:#ffffff;
+  --green:#15803d; --yellow:#b45309; --red:#c81e1e;
+}
+
+:root[data-theme="cool"] {
+  --bg-0:#ffffff; --bg-1:#f8f9fb; --bg-2:#eff2f6; --bg-3:#e5e9ef;
+  --border:#e6e9ef; --border-lt:#d3d9e2;
+  --text-pri:#16181d; --text-sec:#5b6470; --text-dim:#6b7280;
+  --accent:#4f46e5; --accent-bright:#4338ca; --accent-ink:#ffffff;
+  --green:#15803d; --yellow:#b45309; --red:#c81e1e;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  width: 320px;
+  background: var(--bg-0);
+  color: var(--text-pri);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard focus: every interactive control */
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-lt); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #574739; }
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 11px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.logo {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  background: var(--accent);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.logo img { width: 26px; height: 26px; border-radius: 7px; display: block; }
+
+.title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.app-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-pri);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-version {
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+.app-version[hidden] { display: none; }
+
+.plan-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--accent-bright);
+  background: rgba(217, 119, 87, 0.14);
+  border: 1px solid rgba(217, 119, 87, 0.32);
+  border-radius: 4px;
+  padding: 1px 5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.plan-badge[hidden] { display: none; }
+
+/* Org picker: dressed as the plan badge it replaces, with a chevron. Shrinks
+   with the header and cuts long org names with an ellipsis. */
+.org-select {
+  min-width: 0;
+  max-width: 120px;
+  font-family: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--accent-bright);
+  background-color: rgba(217, 119, 87, 0.14);
+  border: 1px solid rgba(217, 119, 87, 0.32);
+  border-radius: 4px;
+  padding: 1px 14px 1px 5px;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' stroke='%239c9286' stroke-width='1.3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 4px center;
+}
+
+.org-select:hover { border-color: var(--accent); }
+.org-select:focus { outline: none; border-color: var(--accent); }
+.org-select:disabled { opacity: 0.6; cursor: progress; }
+.org-select[hidden] { display: none; }
+.org-select option { background: var(--bg-1); color: var(--text-pri); font-weight: 400; }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.interval-select {
+  height: 28px;
+  padding: 0 22px 0 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-lt);
+  border-radius: var(--radius-sm);
+  color: var(--text-sec);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239c9286' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.interval-select:hover  { background-color: var(--bg-3); color: var(--text-pri); border-color: var(--accent); }
+.interval-select:focus  { outline: none; border-color: var(--accent); }
+.interval-select option { background: var(--bg-1); color: var(--text-pri); }
+
+/* Light themes need a darker dropdown chevron than the warm-gray default */
+:root[data-theme="paper"] .interval-select,
+:root[data-theme="cool"] .interval-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b6258' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.refresh-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-lt);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-sec);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.refresh-btn:hover  { background: var(--bg-3); color: var(--text-pri); border-color: var(--accent); }
+.refresh-btn:active { transform: scale(0.92); }
+.refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+
+.settings-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-lt);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-sec);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.settings-btn:hover { background: var(--bg-3); color: var(--text-pri); border-color: var(--accent); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── View menu (show / hide optional cards) ──────────────────────────────── */
+
+.view-wrap { position: relative; display: flex; }
+
+.view-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-lt);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-sec);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.view-btn svg { width: 15px; height: 15px; }
+.view-btn:hover { background: var(--bg-3); color: var(--text-pri); border-color: var(--accent); }
+.view-btn.active { background: var(--bg-3); color: var(--text-pri); border-color: var(--accent); }
+
+.view-menu {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  width: 186px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-lt);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  padding: 4px;
+  z-index: 20;
+}
+
+.view-menu[hidden] { display: none; }
+
+.view-menu::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 8px;
+  width: 9px;
+  height: 9px;
+  background: var(--bg-2);
+  border-left: 1px solid var(--border-lt);
+  border-top: 1px solid var(--border-lt);
+  transform: rotate(45deg);
+}
+
+.view-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.view-menu-title {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+  font-weight: 600;
+  padding: 3px 8px 4px;
+}
+
+.view-menu-all {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-bright);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 3px 8px 4px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.view-menu-all:hover { color: #f2ab8e; text-decoration: underline; }
+
+.view-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text-pri);
+  text-align: left;
+}
+
+.view-menu-item:hover { background: var(--bg-3); }
+
+.view-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-lt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.view-check svg { width: 10px; height: 10px; color: var(--accent-ink); display: none; }
+/* Display option rather than a metric: sits under the layouts, so it needs the
+   breathing room the metric list gets from its container. */
+.view-menu-opt { margin-top: 3px; }
+
+.view-menu-item.on .view-check { background: var(--accent); border-color: var(--accent); }
+.view-menu-item.on .view-check svg { display: block; }
+
+.view-menu-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-pri);
+  white-space: nowrap;
+}
+
+.view-menu-label svg { width: 12px; height: 12px; opacity: 0.65; flex-shrink: 0; color: var(--text-sec); }
+
+/* Under "Trend line" while it is on and a curve is missing because its
+   history starts late (renderSparklines): otherwise the switch, or the
+   weekly curve, seems broken. The ring layouts never draw curves, so they
+   never say so. */
+.view-menu-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.view-menu-hint { font-size: 10px; color: var(--text-dim); white-space: normal; }
+.view-menu-hint[hidden] { display: none; }
+:root[data-layout="hybrid"] #sparkHint,
+:root[data-layout="bento"]  #sparkHint { display: none; }
+
+.view-menu-pct {
+  font-size: 11px;
+  color: var(--text-sec);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sub-cap with no usage this week: still selectable, shown dimmed */
+.view-menu-item.no-usage .view-menu-label { color: var(--text-sec); }
+.view-menu-item.no-usage .view-menu-label svg { opacity: 0.45; }
+.view-menu-item.no-usage .view-menu-pct { color: var(--text-dim); }
+
+/* ── Theme picker (swatch row inside the options menu) ───────────────────── */
+
+.view-menu-divider { height: 1px; background: var(--border); margin: 5px 6px; }
+
+.theme-swatches { display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; }
+
+.theme-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  padding: 0;
+  cursor: pointer;
+  border: 1.5px solid var(--border-lt);
+  transition: box-shadow 0.12s, transform 0.1s;
+}
+
+.theme-swatch:hover  { transform: scale(1.08); }
+.theme-swatch:active { transform: scale(0.94); }
+.theme-swatch.active { box-shadow: 0 0 0 2px var(--bg-2), 0 0 0 4px var(--accent); }
+
+.theme-swatch[data-theme="clay"]     { background: #d97757; }
+.theme-swatch[data-theme="slate"]    { background: #4a9eff; }
+.theme-swatch[data-theme="violet"]   { background: #8250dc; }
+.theme-swatch[data-theme="midnight"] { background: #15151b; }
+.theme-swatch[data-theme="paper"]    { background: #faf9f7; }
+.theme-swatch[data-theme="cool"]     { background: #4f46e5; }
+
+/* ── Cards ───────────────────────────────────────────────────────────────── */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 14px;
+}
+
+.card {
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-sec);
+}
+
+.card-title-row svg {
+  flex-shrink: 0;
+  opacity: 0.7;
+  color: var(--text-sec);
+}
+
+.card-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--text-sec);
+}
+
+.card-pct {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-pri);
+  line-height: 1;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-pct.green  { color: var(--green); }
+.card-pct.yellow { color: var(--yellow); }
+.card-pct.red    { color: var(--red); }
+
+/* Count-based value (e.g. routine runs "0 / 15") reads better a touch smaller */
+.card-pct.count {
+  font-size: 16px;
+}
+
+.card-subtitle {
+  color: var(--text-dim);
+  font-size: 10.5px;
+  margin-top: -5px;
+  margin-bottom: 7px;
+  letter-spacing: 0.01em;
+}
+
+/* Second explainer line under a subtitle (e.g. the Fable draw-down note).
+   Same quiet ink, upright type so it stays legible at 10px. */
+.card-note {
+  color: var(--text-dim);
+  font-size: 10px;
+  margin-top: -4px;
+  margin-bottom: 7px;
+}
+
+/* Shared reset note under the per-model weekly caps */
+.subcap-note {
+  color: var(--text-dim);
+  font-size: 10px;
+  padding: 0 3px;
+  margin-top: -3px;
+}
+
+/* ── Compact secondary cards (weekly sub-caps + routine runs) ─────────────────
+   Session + Weekly stay full-size (primary); these collapse to a dense row:
+   icon + name + value + a thin bar, no redundant reset (sub-caps reset with the
+   weekly window shown above; routine's title already says "Daily"). */
+
+.card.compact { padding: 7px 13px; }
+.card.compact .card-header { margin-bottom: 5px; align-items: center; }
+.card.compact .card-title { line-height: 1.2; }
+.card.compact .card-pct { font-size: 14px; }
+.card.compact .card-pct.count { font-size: 13px; }
+.card.compact .progress-track { height: 4px; margin-bottom: 0; }
+.card.compact .reset-row,
+.card.compact .reset-label { display: none; }
+
+/* ── Progress bar ────────────────────────────────────────────────────────── */
+
+.progress-track {
+  position: relative;
+  height: 6px;
+  background: var(--bg-3);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s var(--ease);
+  background: var(--green);
+}
+
+.progress-fill.yellow { background: var(--yellow); }
+.progress-fill.red    { background: var(--red); }
+
+/* Pace marker: where the fill would be now if the window were used evenly up
+   to its reset. A thin ink tick with a card-colored edge, so it reads against
+   the track and against any fill color. Positioned, so the fill's width
+   transition still reflows nothing. */
+.pace-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text-pri);
+  box-shadow: 0 0 0 1px var(--bg-1);
+}
+.pace-tick[hidden] { display: none; }
+
+/* ── Sparkline ───────────────────────────────────────────────────────────── */
+/* Stretched to the card width via preserveAspectRatio="none", so strokes use
+   non-scaling-stroke to keep an even weight regardless of the popup width. */
+
+.spark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: -3px 0 7px;
+  cursor: crosshair;
+}
+
+/* Hover readout: marks the sample being reported and states it above the curve. */
+.spark-cursor {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark-tip {
+  position: fixed;
+  z-index: 40;
+  padding: 3px 6px;
+  border: 1px solid var(--border-lt);
+  border-radius: 5px;
+  background: var(--bg-2);
+  color: var(--text-pri);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
+}
+
+.spark-tip[hidden] { display: none; }
+
+.spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Tinted enough to read as a filled curve rather than a stray rule: at 0.12 the
+   area was invisible against the card on every dark theme. */
+.spark-area { fill: var(--accent); opacity: 0.22; stroke: none; }
+
+.spark-extra { height: 18px; margin: 5px 0 0; }
+
+/* The ring layouts hide the bar and centre the cards; a full-width curve does
+   not belong there. */
+:root[data-layout="hybrid"] .spark,
+:root[data-layout="bento"]  .spark { display: none !important; }
+
+/* ── Reset row ───────────────────────────────────────────────────────────── */
+
+.reset-row {
+  color: var(--text-sec);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pace forecast and messages-left estimate, under the reset line. Estimates,
+   so quieter than the measured figures above them. */
+.pace-row {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pace-row[hidden] { display: none; }
+
+/* Ahead of an even pace is measured, not estimated: the usage amber. */
+.pace-row.ahead { color: var(--yellow); }
+
+.reset-label {
+  color: var(--text-dim);
+  font-style: italic;
+  font-size: 11px;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Extra-usage banner (paid credits) ───────────────────────────────────── */
+
+.extra-banner {
+  margin: 9px 14px 0;
+  padding: 8px 12px;
+  background: rgba(217, 119, 87, 0.08);
+  border: 1px solid rgba(217, 119, 87, 0.22);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-sec);
+  font-variant-numeric: tabular-nums;
+}
+
+.extra-banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.extra-banner-foot {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.extra-banner-balance { color: var(--text-sec); font-size: 10.5px; }
+.extra-banner-balance:empty { display: none; }
+
+.extra-banner-reset {
+  color: var(--text-dim);
+  font-size: 10.5px;
+  margin-left: auto;
+}
+
+.extra-banner-reset:empty { display: none; }
+
+.extra-banner-track { height: 5px; margin-bottom: 0; }
+
+.extra-banner-pct { font-weight: 600; color: var(--text-pri); }
+.extra-banner-pct.green  { color: var(--green); }
+.extra-banner-pct.yellow { color: var(--yellow); }
+.extra-banner-pct.red    { color: var(--red); }
+
+.extra-banner-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.extra-banner-label svg { color: var(--accent-bright); flex-shrink: 0; }
+
+.extra-banner-value {
+  color: var(--text-pri);
+  font-weight: 600;
+}
+
+/* Over the spend limit (out_of_credits / ≥100%): escalate the credits banner
+   from clay-tint to alert-red, matching the full red bar /usage shows. */
+.extra-banner.over {
+  background: rgba(225, 90, 70, 0.10);
+  border-color: rgba(225, 90, 70, 0.32);
+}
+
+/* ── Stale / auth-failed banner ──────────────────────────────────────────── */
+
+.stale-banner {
+  margin: 9px 14px 0;
+  padding: 9px 12px;
+  background: rgba(242, 181, 60, 0.10);
+  border: 1px solid rgba(242, 181, 60, 0.30);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-pri);
+}
+
+.stale-banner-icon {
+  color: var(--yellow);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.stale-banner-text {
+  flex: 1;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.stale-banner-text b {
+  display: block;
+  color: var(--text-pri);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.stale-banner-text span {
+  color: var(--text-sec);
+  font-size: 11px;
+}
+
+.stale-banner-cta {
+  color: var(--accent-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+
+.stale-banner-cta:hover { background: rgba(217, 119, 87, 0.12); }
+
+/* Dim cards when data is stale due to auth failure */
+.cards.dimmed .card { opacity: 0.5; }
+
+/* ── Notifications opt-in ────────────────────────────────────────────────────────── */
+
+.notif-nudge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-1);
+  font-size: 11px;
+  color: var(--text-sec);
+}
+
+.notif-nudge-text { flex: 1; }
+
+.notif-nudge-cta {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--accent-bright);
+  font-size: 11px;
+  font-family: inherit;
+}
+
+.notif-nudge-cta:hover { text-decoration: underline; }
+
+.notif-nudge-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 11px;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+.notif-nudge-dismiss:hover { color: var(--text-pri); }
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+
+.footer {
+  padding: 9px 14px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  background: var(--bg-1);
+}
+
+/* Timestamp with the help link under it: stacked, so long translations of
+   either never push the open-link off the row. */
+.footer-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.last-updated {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.last-updated.error { color: var(--red); }
+
+.help-link {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  text-decoration: none;
+  align-self: flex-start;
+}
+
+.help-link:hover { color: var(--accent-bright); text-decoration: underline; }
+
+.open-link {
+  font-size: 11px;
+  color: var(--accent-bright);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 2px;
+  transition: opacity 0.15s;
+}
+
+.open-link:hover { opacity: 0.8; text-decoration: underline; }
+
+/* ── No-data state ───────────────────────────────────────────────────────── */
+
+.no-data {
+  padding: 32px 20px 28px;
+  text-align: center;
+  color: var(--text-sec);
+}
+
+.no-data svg {
+  color: var(--text-dim);
+  opacity: 0.8;
+}
+
+.no-data p {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-sec);
+}
+
+.open-usage-btn {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.open-usage-btn:hover  { background: var(--accent-bright); }
+.open-usage-btn:active { transform: scale(0.97); }
+
+/* Free-plan notice: the title carries the weight above the explanation. */
+.no-data .no-data-title {
+  color: var(--text-pri);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.no-data .no-data-title + p { margin-top: 6px; }
+
+.no-data p[hidden],
+.open-usage-btn[hidden] { display: none; }
+
+/* "Something wrong?" under every empty state. */
+.no-data-help {
+  margin-top: -14px;
+  padding: 0 20px 18px;
+  text-align: center;
+}
+
+.no-data-help .help-link { font-size: 11px; }
+
+/* ── Reduced motion ──────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Design picker (layout options in the View menu) ─────────────────────────
+   Mirrors the Theme swatch row: a thumbnail sketches each layout, a radio-style
+   check marks the active one (single-select, unlike the metric checkboxes). */
+
+.layout-options { display: flex; flex-direction: column; gap: 1px; }
+
+.layout-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  background: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
+.layout-option:hover { background: var(--bg-3); }
+
+.layout-thumb {
+  width: 38px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layout-thumb svg { width: 38px; height: 28px; }
+.layout-thumb .tr  { stroke: var(--accent); }
+.layout-thumb .tb  { fill: var(--text-dim); }
+.layout-thumb .tr2 { fill: var(--accent); }
+.layout-thumb .to  { fill: none; stroke: var(--text-dim); }
+
+.layout-label { flex: 1; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.layout-name { font-size: 12px; color: var(--text-pri); }
+.layout-desc { font-size: 10px; color: var(--text-dim); }
+
+.layout-check {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-lt);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.layout-check svg { width: 9px; height: 9px; color: var(--accent-ink); display: none; }
+.layout-option[aria-pressed="true"] .layout-check { background: var(--accent); border-color: var(--accent); }
+.layout-option[aria-pressed="true"] .layout-check svg { display: block; }
+
+/* ── Ring gauge (shown in Mixed & Grid layouts) ──────────────────────────────
+   One markup, one viewBox; pathLength=100 lets JS set the arc as a raw percent
+   (stroke-dasharray "<pct> 100"). Display size is controlled per layout. */
+
+.card-ring { display: none; }
+.card-ring-track { fill: none; stroke: var(--bg-3); stroke-width: 4; }
+.card-ring-val {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.35s var(--ease);
+}
+.card-ring-val.yellow { stroke: var(--yellow); }
+.card-ring-val.red    { stroke: var(--red); }
+/* The bars' pace marker, as a radial tick across the ring. */
+.card-ring-pace { stroke: var(--text-pri); stroke-width: 1.6; stroke-linecap: round; }
+.card-ring-text {
+  fill: var(--text-pri);
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Layouts: List + Mixed share a borderless, hairline-separated row look ──── */
+
+:root[data-layout="list"] .cards,
+:root[data-layout="hybrid"] .cards { gap: 0; padding: 4px 14px 10px; }
+
+:root[data-layout="list"] .card,
+:root[data-layout="hybrid"] .card {
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 11px 2px;
+}
+
+:root[data-layout="list"] .card.compact,
+:root[data-layout="hybrid"] .card.compact { padding: 9px 2px; }
+
+:root[data-layout="list"] .card:last-of-type,
+:root[data-layout="hybrid"] .card:last-of-type { border-bottom: none; }
+
+:root[data-layout="list"] .card-subtitle,
+:root[data-layout="list"] .card-note,
+:root[data-layout="hybrid"] .card-subtitle,
+:root[data-layout="hybrid"] .card-note { display: none; }
+
+/* ── Layout: Mixed: rings on Session + Weekly, list rows for the sub-caps ──── */
+
+:root[data-layout="hybrid"] #sessionCard .card-header,
+:root[data-layout="hybrid"] #weeklyCard .card-header { margin-bottom: 0; align-items: center; }
+
+:root[data-layout="hybrid"] #sessionCard .card-ring,
+:root[data-layout="hybrid"] #weeklyCard .card-ring { display: block; width: 46px; height: 46px; }
+
+:root[data-layout="hybrid"] #sessionCard .card-pct,
+:root[data-layout="hybrid"] #weeklyCard .card-pct,
+:root[data-layout="hybrid"] #sessionCard .progress-track,
+:root[data-layout="hybrid"] #weeklyCard .progress-track { display: none; }
+
+:root[data-layout="hybrid"] #sessionCard .reset-row,
+:root[data-layout="hybrid"] #weeklyCard .reset-row { margin-top: 4px; }
+
+/* ── Layout: Grid (bento): every metric becomes a centred ring tile ────────── */
+
+:root[data-layout="bento"] .cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+}
+
+:root[data-layout="bento"] .card,
+:root[data-layout="bento"] .card.compact { padding: 12px 8px; text-align: center; }
+
+:root[data-layout="bento"] .card-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 0;
+}
+
+:root[data-layout="bento"] .card-ring { display: block; order: -1; width: 58px; height: 58px; }
+:root[data-layout="bento"] .card.compact .card-ring { width: 46px; height: 46px; }
+
+:root[data-layout="bento"] .card-pct,
+:root[data-layout="bento"] .progress-track,
+:root[data-layout="bento"] .reset-row,
+:root[data-layout="bento"] .pace-row,
+:root[data-layout="bento"] .reset-label,
+:root[data-layout="bento"] .card-subtitle,
+:root[data-layout="bento"] .card-note { display: none; }
+/* !important: popup.js toggles this via inline style, which would win otherwise */
+:root[data-layout="bento"] #subcapNote { display: none !important; }
+
+:root[data-layout="bento"] .card-title-row { justify-content: center; }

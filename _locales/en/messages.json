@@ -1,0 +1,619 @@
+{
+  "extName": {
+    "message": "Claude Counter",
+    "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
+  },
+  "extDescription": {
+    "message": "Token count, cache timer and live usage limits for claude.ai, with a toolbar badge, alerts and history.",
+    "description": "Short description shown in the stores and the browser (max 132 characters)."
+  },
+  "intervalTitle": {
+    "message": "Auto-refresh interval"
+  },
+  "displayOptions": {
+    "message": "Display options"
+  },
+  "metrics": {
+    "message": "Metrics"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "deselectAll": {
+    "message": "Deselect all"
+  },
+  "fableWeekly": {
+    "message": "Fable 5 weekly"
+  },
+  "opusWeekly": {
+    "message": "Opus weekly"
+  },
+  "sonnetWeekly": {
+    "message": "Sonnet weekly"
+  },
+  "routineRuns": {
+    "message": "Routine runs"
+  },
+  "extraCredits": {
+    "message": "Extra credits"
+  },
+  "menuDesign": {
+    "message": "Design"
+  },
+  "layoutClassic": {
+    "message": "Classic"
+  },
+  "layoutClassicDesc": {
+    "message": "Original design"
+  },
+  "layoutMixed": {
+    "message": "Mixed"
+  },
+  "layoutMixedDesc": {
+    "message": "Rings + list"
+  },
+  "layoutGrid": {
+    "message": "Grid"
+  },
+  "layoutGridDesc": {
+    "message": "Cards with rings"
+  },
+  "layoutList": {
+    "message": "List"
+  },
+  "layoutListDesc": {
+    "message": "Compact rows"
+  },
+  "trendLine": {
+    "message": "Trend line"
+  },
+  "trendWaiting": {
+    "message": "Not enough history yet"
+  },
+  "trendWaitingFor": {
+    "message": "$P1$: not enough history yet",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceMarker": {
+    "message": "Pace marker"
+  },
+  "menuTheme": {
+    "message": "Theme"
+  },
+  "themeAria": {
+    "message": "$P1$ theme",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsHistory": {
+    "message": "Settings and history"
+  },
+  "refreshTitle": {
+    "message": "Refresh usage data"
+  },
+  "signedOutStale": {
+    "message": "Signed out: data is stale"
+  },
+  "lastUpdateUnknown": {
+    "message": "Last update unknown"
+  },
+  "signIn": {
+    "message": "Sign in →"
+  },
+  "couldntRefresh": {
+    "message": "Couldn't refresh: data is stale"
+  },
+  "retry": {
+    "message": "Retry"
+  },
+  "currentSession": {
+    "message": "Current Session"
+  },
+  "weeklyAll": {
+    "message": "Weekly · all models"
+  },
+  "weeklyIncludes": {
+    "message": "Includes Fable 5, Opus, Sonnet & Haiku"
+  },
+  "subcapNote": {
+    "message": "Per-model caps reset with the weekly window"
+  },
+  "dailyRoutineRuns": {
+    "message": "Daily routine runs"
+  },
+  "dontShowAgain": {
+    "message": "Don't show again"
+  },
+  "dismiss": {
+    "message": "Dismiss"
+  },
+  "neverUpdated": {
+    "message": "Never updated"
+  },
+  "opensClaudeTab": {
+    "message": "Opens claude.ai in a new tab"
+  },
+  "openUsagePage": {
+    "message": "Open usage page"
+  },
+  "turnOn": {
+    "message": "Turn on"
+  },
+  "alertsNudgeText": {
+    "message": "Get alerts at $P1$% and $P2$%",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "openClaude": {
+    "message": "Open claude.ai"
+  },
+  "noDataLine1": {
+    "message": "No usage data yet."
+  },
+  "noDataLine2": {
+    "message": "Click below to load your stats."
+  },
+  "openUsagePageBtn": {
+    "message": "Open Claude Usage Page"
+  },
+  "resettingSoon": {
+    "message": "Resetting soon"
+  },
+  "resetsIn": {
+    "message": "Resets in $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durDH": {
+    "message": "$P1$d $P2$h",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "durHM": {
+    "message": "$P1$h $P2$m",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "durH": {
+    "message": "$P1$h",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "durM": {
+    "message": "$P1$m",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "intervalOpt": {
+    "message": "$P1$m",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "justUpdated": {
+    "message": "Just updated"
+  },
+  "updatedAgo": {
+    "message": "Updated $P1$ ago",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "updatedAt": {
+    "message": "Updated $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateAgo": {
+    "message": "Last update $P1$ ago",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateAt": {
+    "message": "Last update $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUpdateNow": {
+    "message": "Last update just now"
+  },
+  "noDataCaptured": {
+    "message": "No data captured yet"
+  },
+  "notYetUsed": {
+    "message": "Not yet used"
+  },
+  "weeklyLimitLbl": {
+    "message": "Weekly limit"
+  },
+  "resetTimeUnknown": {
+    "message": "Reset time unknown"
+  },
+  "resetDayUnknown": {
+    "message": "Reset day unknown"
+  },
+  "balance": {
+    "message": "Balance $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "resetsMonthly": {
+    "message": "Resets monthly"
+  },
+  "sparkSession": {
+    "message": "Session"
+  },
+  "sparkWeekly": {
+    "message": "Weekly"
+  },
+  "sparkSpent": {
+    "message": "Spent this month"
+  },
+  "sparkRange": {
+    "message": "$P1$: $P2$ to $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "spendLimitMonthly": {
+    "message": "Monthly spend limit reached"
+  },
+  "spendLimitOrg": {
+    "message": "Spend limit reached (org level)"
+  },
+  "spendLimit": {
+    "message": "Spend limit reached"
+  },
+  "resetsDaily": {
+    "message": "Resets daily"
+  },
+  "errAuth": {
+    "message": "Refresh failed: sign in to claude.ai"
+  },
+  "errOrg": {
+    "message": "Refresh failed: no organization found"
+  },
+  "errFree": {
+    "message": "Free plan: updates after each message"
+  },
+  "errRejected": {
+    "message": "Refresh failed: unexpected reply from claude.ai"
+  },
+  "errUnreachable": {
+    "message": "Refresh failed: claude.ai unreachable"
+  },
+  "optTitle": {
+    "message": "Claude Counter: Settings"
+  },
+  "optNotifications": {
+    "message": "Notifications"
+  },
+  "optAlertMe": {
+    "message": "Alert me when usage crosses a threshold"
+  },
+  "optWarn": {
+    "message": "Warning threshold"
+  },
+  "optCrit": {
+    "message": "Critical threshold"
+  },
+  "optSendTest": {
+    "message": "Send test notification"
+  },
+  "optHistory": {
+    "message": "History"
+  },
+  "optKeepFor": {
+    "message": "Keep history for"
+  },
+  "optDays": {
+    "message": "$P1$ days",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optSnapshots": {
+    "message": "Stored snapshots"
+  },
+  "optHistoryHint": {
+    "message": "Usage, paid spend and prepaid balance are recorded locally on every successful refresh, roughly once every 10 minutes. The history is stored only in this browser. In the export, a missing value stays empty: it means the data was unavailable, not zero."
+  },
+  "optExportJson": {
+    "message": "Export JSON"
+  },
+  "optExportCsv": {
+    "message": "Export CSV"
+  },
+  "optClearHistory": {
+    "message": "Clear history"
+  },
+  "stPermDenied": {
+    "message": "Permission denied"
+  },
+  "stSaved": {
+    "message": "Saved"
+  },
+  "stHistoryCleared": {
+    "message": "History cleared"
+  },
+  "stNoHistory": {
+    "message": "No history yet"
+  },
+  "stExported": {
+    "message": "Exported"
+  },
+  "testSuffix": {
+    "message": "(test)"
+  },
+  "nbSession": {
+    "message": "Claude session"
+  },
+  "nbWeekly": {
+    "message": "Claude weekly limit"
+  },
+  "nbFable": {
+    "message": "Fable 5 weekly cap"
+  },
+  "nbOpus": {
+    "message": "Opus weekly cap"
+  },
+  "nbSonnet": {
+    "message": "Sonnet weekly cap"
+  },
+  "nbDesign": {
+    "message": "Claude Design weekly cap"
+  },
+  "notifTitle": {
+    "message": "$P1$ at $P2$%",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "almostResets": {
+    "message": "Almost at the limit, resets in $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "almostLimit": {
+    "message": "Almost at the limit"
+  },
+  "approaching": {
+    "message": "Approaching the limit"
+  },
+  "barTitle": {
+    "message": "$P1$: $P2$% used",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "barTitleReset": {
+    "message": "$P1$: $P2$% used, resets in $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "barStale": {
+    "message": "stale"
+  },
+  "barFreeWaiting": {
+    "message": "Your Free plan limits appear after your next message"
+  },
+  "barNotLoaded": {
+    "message": "Usage not loaded yet"
+  },
+  "barAria": {
+    "message": "Claude usage"
+  },
+  "tipResetsAt": {
+    "message": "$P1$: $P2$% used, resets $P3$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "tipSignIn": {
+    "message": "Sign in to claude.ai to refresh"
+  },
+  "notifResetTitle": {
+    "message": "Claude session reset"
+  },
+  "notifResetBody": {
+    "message": "Your Claude session is back to 0%."
+  },
+  "notifResetWeeklyTitle": {
+    "message": "$P1$ reset",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifResetWeeklyBody": {
+    "message": "It's back to 0%."
+  },
+  "forecastLine": {
+    "message": "At this pace: limit at ~$P1$ (resets $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "forecastAt": {
+    "message": "At this pace: limit at ~$P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "barForecastShort": {
+    "message": "limit ~$P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgsLeft": {
+    "message": "≈ $P1$ msgs left",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "msgsLeftTitle": {
+    "message": "Estimated from your last $P1$ messages; varies with model and length",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceEven": {
+    "message": "Even pace to the reset: $P1$% by now",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceAhead": {
+    "message": "Ahead of an even pace ($P1$% by now)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "paceWithin": {
+    "message": "Within an even pace ($P1$% by now)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "somethingWrong": {
+    "message": "Something wrong?"
+  },
+  "emptySignedOutTitle": {
+    "message": "Sign in to claude.ai"
+  },
+  "emptySignedOutText": {
+    "message": "Claude Counter reads your limits through your claude.ai login. Sign in, then open this popup again."
+  },
+  "emptyOrgTitle": {
+    "message": "No Claude organization found for this account"
+  },
+  "emptyOrgText": {
+    "message": "Sign in to claude.ai with the account you chat with, then retry."
+  },
+  "emptyFailTitle": {
+    "message": "Couldn't read your usage yet"
+  },
+  "emptyLoading": {
+    "message": "Reading your usage from claude.ai…"
+  },
+  "orgSelectTitle": {
+    "message": "Claude organization shown"
+  },
+  "optNotifHintReset": {
+    "message": "Applies to the session, weekly and per-model caps. Each alert fires once per reset window, and once more when one of them resets after crossing the warning threshold."
+  },
+  "freeTitle": {
+    "message": "See your Free plan limits"
+  }
+}
