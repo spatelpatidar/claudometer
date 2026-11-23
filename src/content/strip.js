@@ -2,7 +2,7 @@
 // pace marker, per-model caps, forecast and messages left. Drawn in a closed shadow root so
 // claude.ai's styles cannot leak in and ours cannot leak out.
 //
-// The numbers come from Claude Counter's own usage reading (setUsage). The background worker adds
+// The numbers come from Claudometer's own usage reading (setUsage). The background worker adds
 // the per-model caps, the forecast and the estimate (setExtras).
 //
 // Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension),
@@ -325,19 +325,20 @@
 
 		_brand() {
 			const node = el('span', 'brand');
-			const title = 'Claude Counter: open details';
+			const title = 'Claudometer: open details';
 			node.title = title;
 			node.setAttribute('role', 'button');
 			node.setAttribute('tabindex', '0');
 			node.setAttribute('aria-label', title);
+			const B = CC.BRAND;
 			const icon = svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' });
 			icon.append(
-				svg('rect', { width: 20, height: 20, rx: 5, fill: '#D67A57' }),
-				svg('rect', { x: 4.5, y: 10.5, width: 2.6, height: 5, rx: 1.1, fill: 'white' }),
-				svg('rect', { x: 8.7, y: 7, width: 2.6, height: 8.5, rx: 1.1, fill: 'white' }),
-				svg('rect', { x: 12.9, y: 4, width: 2.6, height: 11.5, rx: 1.1, fill: 'white' })
+				svg('rect', { width: 20, height: 20, rx: 4.6, fill: B.TILE, stroke: 'rgba(0,0,0,0.12)', 'stroke-width': 0.6 }),
+				svg('circle', { cx: 10, cy: 10, r: 6.63, fill: 'none', stroke: B.TRACK, 'stroke-width': B.RING_WIDTH }),
+				svg('path', { d: B.ARC, fill: 'none', stroke: B.COLOR, 'stroke-width': B.RING_WIDTH, 'stroke-linecap': 'round' }),
+				svg('path', { d: B.STAR, fill: B.COLOR, transform: `translate(10 10) scale(${B.STAR_SCALE}) translate(-12 -12)` })
 			);
-			node.append(icon, el('span', 'brand-name', 'Claude Counter'));
+			node.append(icon, el('span', 'brand-name', 'Claudometer'));
 			const open = () => {
 				try {
 					chrome.runtime.sendMessage({ type: 'OPEN_DETAILS' }, () => void chrome.runtime.lastError);

@@ -1,5 +1,5 @@
 /* Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension), MIT License, Copyright (c) Digital Advanced Solutions. */
-/* ─── Claude Counter: Popup UI ───────────────────────────────────────
+/* ─── Claudometer: Popup UI ───────────────────────────────────────
    Warm-dark "Anthropic-honest" theme: warm near-black surfaces, clay accent
    (the real Anthropic signature, not the generic AI-purple), semantic
    green/amber/red reserved for usage state. */
@@ -1152,7 +1152,7 @@ body {
 .theme-swatch[data-theme="meter"] { background: linear-gradient(135deg, #ececec 50%, #2c2c2e 50%); }
 
 /* Pill, clock and flame exist in every layout but only the Meter layout shows them. */
-.status-badge, .reset-clock, .risk-flame, .footer { display: none; }
+.status-badge, .reset-clock, .risk-flame { display: none; }
 
 :root[data-layout="meter"] {
   --radius: 12px;
@@ -1234,17 +1234,6 @@ body {
 /* Header and footer */
 :root[data-layout="meter"] .header { background: var(--bg-0); border-bottom: 1px solid var(--border); padding: 12px 16px; }
 :root[data-layout="meter"] .app-name { font-size: 16px; font-weight: 700; }
-:root[data-layout="meter"] .footer {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 16px 12px;
-  border-top: 1px solid var(--border);
-}
-:root[data-layout="meter"] .footer-link {
-  background: none; border: 0; cursor: pointer; font: inherit; font-size: 12px;
-  color: var(--text-dim); text-decoration: none;
-}
-:root[data-layout="meter"] .footer-link:hover { color: var(--text-pri); }
 
 /* The supplied app icon is a full tile, so the logo needs no backing colour. */
 .logo { background: none; box-shadow: none; }
@@ -1257,3 +1246,15 @@ body {
 :root[data-layout="meter"] .interval-select { padding-left: 6px; padding-right: 18px; background-position: right 4px center; }
 :root[data-layout="meter"] .card.compact .reset-row { display: none; }
 :root[data-layout="meter"] body { overflow-x: hidden; }
+
+/* Footer with the project links, shown in every layout. */
+.site-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 16px 12px; border-top: 1px solid var(--border);
+}
+.site-footer-links { display: flex; gap: 12px; }
+.site-footer-link {
+  background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 12px;
+  color: var(--text-dim); text-decoration: none;
+}
+.site-footer-link:hover { color: var(--accent-bright); }

@@ -95,10 +95,55 @@
 		});
 	}
 
-	function makeTooltip(text) {
+	// Small app icon for the tooltip heading (same drawing as the usage strip).
+	function brandIcon() {
+		const B = CC.BRAND;
+		const ns = 'http://www.w3.org/2000/svg';
+		if (!B || !document.createElementNS) return null;
+		const mk = (tag, attrs) => {
+			const n = document.createElementNS(ns, tag);
+			for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+			return n;
+		};
+		const icon = mk('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true', class: 'cc-tipIcon' });
+		icon.append(
+			mk('rect', { width: 20, height: 20, rx: 4.6, fill: B.TILE }),
+			mk('circle', { cx: 10, cy: 10, r: 6.63, fill: 'none', stroke: B.TRACK, 'stroke-width': B.RING_WIDTH }),
+			mk('path', { d: B.ARC, fill: 'none', stroke: B.COLOR, 'stroke-width': B.RING_WIDTH, 'stroke-linecap': 'round' }),
+			mk('path', { d: B.STAR, fill: B.COLOR, transform: `translate(10 10) scale(${B.STAR_SCALE}) translate(-12 -12)` })
+		);
+		return icon;
+	}
+
+	// A tooltip is a small card: the app name with its icon, a bold title, then one short line per fact.
+	function makeTooltip(text, title) {
 		const tip = document.createElement('div');
 		tip.className = 'bg-bg-500 text-text-000 cc-tooltip';
-		tip.textContent = text;
+		const head = document.createElement('div');
+		head.className = 'cc-tipHead';
+		const icon = brandIcon();
+		if (icon) head.appendChild(icon);
+		const name = document.createElement('span');
+		name.textContent = (CC.BRAND && CC.BRAND.NAME) || 'Claudometer';
+		head.appendChild(name);
+		tip.appendChild(head);
+		if (title) {
+			const t = document.createElement('div');
+			t.className = 'cc-tipTitle';
+			t.textContent = title;
+			tip.appendChild(t);
+		}
+		tip.ccSetText = (value) => {
+			for (const old of Array.from(tip.children).filter((c) => c.className === 'cc-tipLine')) old.remove();
+			for (const line of String(value).split('\n')) {
+				if (!line.trim()) continue;
+				const p = document.createElement('div');
+				p.className = 'cc-tipLine';
+				p.textContent = line;
+				tip.appendChild(p);
+			}
+		};
+		tip.ccSetText(text);
 		const appendTip = () => {
 			const target = document.body || document.documentElement;
 			if (target && !target.contains(tip)) {
@@ -362,7 +407,8 @@
 
 		_setupTooltips() {
 			this.lengthTooltip = makeTooltip(
-				"Approximate tokens (excludes system prompt).\nUses a generic tokenizer, may differ from Claude's count.\nBecomes invalid after context compaction.\nBar scale: 200k tokens (Claude's maximum context length, will compact before then)."
+				"Approximate tokens (excludes system prompt).\nUses a generic tokenizer, may differ from Claude's count.\nBecomes invalid after context compaction.\nBar scale: 200k tokens (Claude's maximum context length, will compact before then).",
+				'Conversation size'
 			);
 			setupTooltip(
 				this.lengthGroup,
@@ -372,12 +418,13 @@
 
 			setupTooltip(
 				this.cachedDisplay,
-				makeTooltip("Messages sent while cached are significantly cheaper."),
+				makeTooltip("Messages sent while cached are significantly cheaper.", "Prompt cache"),
 				{ topOffset: 8 }
 			);
 
 			this.sessionTooltip = makeTooltip(
-				SESSION_TOOLTIP
+				SESSION_TOOLTIP,
+				'Session usage'
 			);
 			setupTooltip(
 				this.sessionGroup,
@@ -387,7 +434,7 @@
 
 			setupTooltip(
 				this.weeklyGroup,
-				makeTooltip(WEEKLY_TOOLTIP),
+				makeTooltip(WEEKLY_TOOLTIP, 'Weekly usage'),
 				{ topOffset: 8 }
 			);
 		}
@@ -800,8 +847,8 @@
 				this.lengthBar = null;
 				this.lengthGroup.replaceChildren(this.lengthDisplay);
 				if (this.lengthTooltip) {
-					this.lengthTooltip.textContent =
-						"Approximate tokens (excludes system prompt).\nUses a generic tokenizer, may differ from Claude's count.\nThis count is invalid after compaction.";
+					this.lengthTooltip.ccSetText(
+						"Approximate tokens (excludes system prompt).\nUses a generic tokenizer, may differ from Claude's count.\nThis count is invalid after compaction.");
 				}
 			} else {
 				this.lengthDisplay.style.opacity = '';
@@ -873,9 +920,9 @@
 				const historyLine = this.sessionHistory
 					.map((v) => (v === 0 ? '0' : `${v}%`))
 					.join(' -> ');
-				this.sessionTooltip.textContent = `${historyLine}\n${baseText}`;
+				this.sessionTooltip.ccSetText(`${historyLine}\n${baseText}`);
 			} else {
-				this.sessionTooltip.textContent = baseText;
+				this.sessionTooltip.ccSetText(baseText);
 			}
 		}
 

@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Claude Counter",
+    "message": "Claudometer",
     "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
   },
   "extDescription": {
@@ -341,7 +341,7 @@
     "message": "Refresh failed: claude.ai unreachable"
   },
   "optTitle": {
-    "message": "Claude Counter: Settings"
+    "message": "Claudometer: Settings"
   },
   "optNotifications": {
     "message": "Notifications"
@@ -593,7 +593,7 @@
     "message": "Sign in to claude.ai"
   },
   "emptySignedOutText": {
-    "message": "Claude Counter reads your limits through your claude.ai login. Sign in, then open this popup again."
+    "message": "Claudometer reads your limits through your claude.ai login. Sign in, then open this popup again."
   },
   "emptyOrgTitle": {
     "message": "No Claude organization found for this account"
@@ -636,5 +636,14 @@
   },
   "layoutMeterDesc": {
     "message": "Big cards, status pills"
+  },
+  "footerWebsite": {
+    "message": "Website"
+  },
+  "footerGithub": {
+    "message": "GitHub"
+  },
+  "footerIssues": {
+    "message": "Issues"
   }
 }

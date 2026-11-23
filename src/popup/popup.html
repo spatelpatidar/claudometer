@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Claude Counter</title>
+  <title>Claudometer</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -16,7 +16,7 @@
         <img src="../../icons/icon48.png" alt="" width="20" height="20" />
       </div>
       <div class="title-block">
-        <span class="app-name">Claude Counter</span>
+        <span class="app-name">Claudometer</span>
         <span class="meta-row">
           <span class="app-version" id="appVersion">v-</span>
           <span class="plan-badge" id="planBadge" hidden></span>
@@ -480,8 +480,13 @@
   </div><!-- /noData -->
 
   <!-- ── Footer (Meter layout) ───────────────────────────────────────── -->
-  <div class="footer" id="footer">
-    <button class="footer-link" id="footerSettings" type="button" data-i18n="footerSettings">Settings</button>
+  <div class="site-footer" id="siteFooter">
+    <button class="site-footer-link" id="footerSettings" type="button" data-i18n="footerSettings">Settings</button>
+    <nav class="site-footer-links" aria-label="Claudometer links">
+      <a class="site-footer-link" href="https://spatelpatidar.github.io/claude-counter/" target="_blank" rel="noopener" data-i18n="footerWebsite">Website</a>
+      <a class="site-footer-link" href="https://github.com/spatelpatidar/claude-counter" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub</a>
+      <a class="site-footer-link" href="https://github.com/spatelpatidar/claude-counter/issues" target="_blank" rel="noopener" data-i18n="footerIssues">Issues</a>
+    </nav>
   </div>
 
   <!-- Hover readout for the sparklines. Fixed-position, so it never adds height

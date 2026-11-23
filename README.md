@@ -1,9 +1,10 @@
-<p align="center"><img src="docs/img/icon.png" width="96" alt="Claude Counter icon"></p>
+<p align="center"><img src="docs/img/icon.png" width="96" alt="Claudometer icon"></p>
 
-# Claude Counter
+# Claudometer
 
 A browser extension that shows your claude.ai usage limits, the token count of the current chat and the prompt cache timer.
 
+<img src="screenshot.webp" alt="main">
 <p align="center">
   <img src="docs/img/popup-light.png" width="300" alt="Popup, light mode">
   &nbsp;

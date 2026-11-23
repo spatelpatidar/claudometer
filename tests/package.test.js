@@ -69,7 +69,7 @@ test('P04 permissions stay small and the only hosts are claude.ai API paths', ()
 });
 
 test('P05 the extension talks to claude.ai only', () => {
-	const allowedHosts = new Set(['claude.ai', 'github.com']);
+	const allowedHosts = new Set(['claude.ai', 'github.com', 'spatelpatidar.github.io']);
 	for (const file of SHIPPED_SOURCE) {
 		const text = read(file);
 		for (const m of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
@@ -127,7 +127,7 @@ test('P08 all locale files parse, add no keys beyond English and keep placeholde
 			assert.equal(placeholders(entry), placeholders(en[key]), `${lang}.${key} placeholders`);
 			assert.equal(/Claude Monitor|claude-monitor/i.test(entry.message), false, `${lang}.${key} names Claude Monitor`);
 		}
-		assert.ok(messages.extName?.message === 'Claude Counter', `${lang}.extName`);
+		assert.ok(messages.extName?.message === 'Claudometer', `${lang}.extName`);
 		assert.ok(messages.extDescription?.message.length > 10, `${lang}.extDescription`);
 	}
 });
@@ -213,4 +213,19 @@ test('P95 no help link still points at the old repository', () => {
 	for (const f of [...SHIPPED_SOURCE, 'README.md', 'docs/index.html']) {
 		assert.doesNotMatch(read(f), /gust001/, f);
 	}
+});
+
+test('P96 the popup footer links to the website, GitHub and the issue page', () => {
+	const html = read('src/popup/popup.html');
+	const footer = html.slice(html.indexOf('id="siteFooter"'));
+	for (const url of ['https://spatelpatidar.github.io/claude-counter/', 'https://github.com/spatelpatidar/claude-counter"', 'https://github.com/spatelpatidar/claude-counter/issues']) {
+		assert.ok(footer.includes(url), `footer lacks ${url}`);
+	}
+	const en = JSON.parse(read('_locales/en/messages.json'));
+	for (const k of ['footerWebsite', 'footerGithub', 'footerIssues']) assert.ok(en[k]?.message, k);
+});
+
+test('P97 the product is called Claudometer everywhere users see it', () => {
+	assert.doesNotMatch(read('manifest.json'), /Claude Counter/);
+	for (const f of [...SHIPPED_SOURCE, 'README.md', 'docs/index.html']) assert.doesNotMatch(read(f), /Claude Counter/, f);
 });

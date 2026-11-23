@@ -15,6 +15,7 @@ const { createClock } = require('./helpers/fake-clock');
 const ROOT = path.join(__dirname, '..');
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, '_locales/en/messages.json'), 'utf8'));
 const SOURCE = fs.readFileSync(path.join(ROOT, 'src/content/strip.js'), 'utf8');
+const CONSTANTS = fs.readFileSync(path.join(ROOT, 'src/content/constants.js'), 'utf8');
 const START = Date.UTC(2026, 10, 22, 12, 0, 0);
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -53,6 +54,7 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 		Math, Number, Object, Array, String, JSON, Set, Map, Promise, Error, console
 	});
 	context.globalThis = context;
+	vm.runInContext(CONSTANTS, context, { filename: 'constants.js' });
 	vm.runInContext(SOURCE, context, { filename: 'strip.js' });
 	const CC = context.ClaudeCounter;
 

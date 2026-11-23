@@ -1,5 +1,5 @@
 // Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension), MIT License, Copyright (c) Digital Advanced Solutions.
-// ─── Claude Counter: Options ─────────────────────────────────────────────────
+// ─── Claudometer: Options ─────────────────────────────────────────────────
 // Notification settings, stored under `notifSettings`. The background worker
 // re-reads them on every poll, so changes apply on the next refresh.
 

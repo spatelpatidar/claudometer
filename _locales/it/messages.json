@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Claude Counter",
+    "message": "Claudometer",
     "description": "Extension name on the Chrome Web Store and Edge Add-ons (max 75 characters)."
   },
   "extDescription": {
@@ -341,7 +341,7 @@
     "message": "Aggiornamento non riuscito: claude.ai non raggiungibile"
   },
   "optTitle": {
-    "message": "Claude Counter: Impostazioni"
+    "message": "Claudometer: Impostazioni"
   },
   "optNotifications": {
     "message": "Notifiche"
@@ -593,7 +593,7 @@
     "message": "Accedi a claude.ai"
   },
   "emptySignedOutText": {
-    "message": "Claude Counter legge i tuoi limiti tramite l'accesso a claude.ai. Accedi, poi riapri questa finestra."
+    "message": "Claudometer legge i tuoi limiti tramite l'accesso a claude.ai. Accedi, poi riapri questa finestra."
   },
   "emptyOrgTitle": {
     "message": "Nessuna organizzazione Claude trovata per questo account"

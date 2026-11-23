@@ -1,6 +1,6 @@
 // Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension), MIT License, Copyright (c) Digital Advanced Solutions.
 
-// ─── Claude Counter: Popup Script ────────────────────────────────────────────
+// ─── Claudometer: Popup Script ────────────────────────────────────────────
 
 const USAGE_URL   = 'https://claude.ai/settings/usage';
 const SIGN_IN_URL = 'https://claude.ai/login';

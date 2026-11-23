@@ -41,8 +41,8 @@ async function main() {
 		console.log('ok  service worker started');
 
 		for (const [file, title] of [
-			['src/popup/popup.html', /Claude Counter/],
-			['src/options/options.html', /Claude Counter/]
+			['src/popup/popup.html', /Claudometer/],
+			['src/options/options.html', /Claudometer/]
 		]) {
 			const page = await ctx.newPage();
 			page.on('pageerror', (e) => problems.push(`${file}: ${e.message}`));
@@ -96,7 +96,7 @@ async function main() {
 		assert.ok(strip.legacyHidden, 'the old bars inside the composer are hidden');
 		console.log('ok  strip is above the chat box');
 
-		// Claude Counter's own code read the mocked usage (the numbers the strip draws), and the
+		// Claudometer's own code read the mocked usage (the numbers the strip draws), and the
 		// background worker ran its refresh. The worker's own requests are not routed to the mock here,
 		// so its refresh ends as "auth-failed"; that it ran at all is what this checks.
 		const stored = await sw.evaluate(() => chrome.storage.local.get(['claude_session_history', 'lastRefresh']));

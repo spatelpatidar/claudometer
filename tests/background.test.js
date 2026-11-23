@@ -70,7 +70,7 @@ function loadBackground({ store = {}, fetchImpl } = {}) {
 		i18n: { getMessage: (key) => key, getUILanguage: () => 'en-US' },
 		runtime: {
 			id: EXT_ID,
-			getManifest: () => ({ version: '9.9.9', action: { default_title: 'Claude Counter' } }),
+			getManifest: () => ({ version: '9.9.9', action: { default_title: 'Claudometer' } }),
 			getURL: (p = '') => `chrome-extension://${EXT_ID}/${p}`,
 			onMessage: event(handlers.message),
 			onInstalled: event(handlers.installed),
@@ -298,7 +298,7 @@ test('the Free-plan no-data badge always points at the next reply', async () => 
 	const bg = loadBackground();
 	await bg.call('markBadgeFreeNoData');
 	assert.equal(bg.rec.badgeText.pop(), '?');
-	assert.match(bg.rec.titles.pop(), /^barFreeWaiting\nClaude Counter$/);
+	assert.match(bg.rec.titles.pop(), /^barFreeWaiting\nClaudometer$/);
 });
 
 // ── STREAM_LIMITS ─────────────────────────────────────────────────────────

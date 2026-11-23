@@ -1,6 +1,6 @@
 // Adapted from Claude Monitor (https://github.com/claude-monitor/claude-monitor-browser-extension), MIT License, Copyright (c) Digital Advanced Solutions.
 //
-// ─── Claude Counter: Background Service Worker ─────────────────────────────
+// ─── Claudometer: Background Service Worker ─────────────────────────────
 // Polls Claude.ai's authenticated usage API every 5 minutes, persists the
 // result to chrome.storage.local, and updates the toolbar badge.
 
