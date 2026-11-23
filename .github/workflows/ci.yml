@@ -1,0 +1,78 @@
+            
+name: CI
+
+# Runs on every pull request and every push to main. All three jobs must pass before a merge.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      # Unit tests, manifest and file checks, translation checks, syntax of every shipped script.
+      - run: npm test
+
+  package:
+    name: Build the extension zip
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the zip
+        run: zip -r claude-counter-extension.zip manifest.json icons _locales src
+      - name: Check what is inside
+        run: |
+          listing="$(unzip -Z1 claude-counter-extension.zip)"
+          echo "$listing" | grep -qx 'manifest.json'
+          echo "$listing" | grep -qx 'src/background/background.js'
+          echo "$listing" | grep -qx 'src/content/strip.js'
+          echo "$listing" | grep -qx '_locales/en/messages.json'
+          if echo "$listing" | grep -Eq '^(tests|\.git|node_modules)/'; then
+            echo "tests, .git or node_modules ended up in the zip" >&2
+            exit 1
+          fi
+          size=$(stat -c %s claude-counter-extension.zip)
+          echo "zip size: $size bytes"
+          test "$size" -lt 5242880
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claude-counter-extension
+          path: claude-counter-extension.zip
+          if-no-files-found: error
+
+  browser:
+    name: Loads in Chrome
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Playwright is only needed here, so it is not a dependency of the project.
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      # Chrome extensions need a headed browser, so it runs on a virtual display.
+      - name: Load the extension and check the pages and the strip
+        run: xvfb-run -a npm run e2e

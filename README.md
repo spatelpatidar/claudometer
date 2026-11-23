@@ -40,7 +40,7 @@ Details in the [changelog](CHANGELOG.md).
 - `/usage` is no longer asked every second on plans where it reports nothing (free plan); failed requests back off up to an hour
 - A limits event that the server sends again after the stream was re-opened is not counted as a new reply (it would restart the cache timer without any work)
 - A chat whose parent links form a loop no longer hangs the token count
-- Tests: `npm test` (Node 22, no dependencies)
+- Tests: `npm test` (Node 22, no dependencies). Browser check: `npm i --no-save playwright && npx playwright install chromium && npm run e2e` (loads the extension in Chrome, opens the popup and settings, checks the strip above a mock chat box)
 
 ## What's changed in 2.0.x (from upstream v0.4.2)
 

@@ -1,0 +1,58 @@
+# name: Release
+
+# # Push a tag like v2.2.0 and this tests the code, builds the extension zip and
+# # publishes a GitHub release with the zip attached.
+# on:
+#   push:
+#     tags:
+#       - 'v*'
+
+# permissions:
+#   contents: write
+
+# jobs:
+#   release:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: 22
+
+#       - name: Run tests
+#         run: npm test
+
+#       - name: Check the tag matches manifest.json
+#         run: |
+#           tag="${GITHUB_REF_NAME#v}"
+#           version="$(node -p "require('./manifest.json').version")"
+#           if [ "$tag" != "$version" ]; then
+#             echo "Tag v$tag does not match manifest.json version $version" >&2
+#             exit 1
+#           fi
+
+#       - name: Build the extension zip
+#         run: |
+#           zip -r "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" manifest.json icons _locales src
+
+#       - name: Take release notes from CHANGELOG.md
+#         run: |
+#           version="${GITHUB_REF_NAME#v}"
+#           awk -v v="$version" '
+#             $0 ~ "^## \\[" v "\\]" { found = 1; next }
+#             found && /^## \[/ { exit }
+#             found { print }
+#           ' CHANGELOG.md > release-notes.md
+#           if [ ! -s release-notes.md ]; then
+#             echo "Release $GITHUB_REF_NAME" > release-notes.md
+#           fi
+
+#       - name: Publish the release
+#         env:
+#           GH_TOKEN: ${{ github.token }}
+#         run: |
+#           gh release create "$GITHUB_REF_NAME" \
+#             "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" \
+#             --title "$GITHUB_REF_NAME" \
+#             --notes-file release-notes.md

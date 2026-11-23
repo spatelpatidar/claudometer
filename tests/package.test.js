@@ -1,0 +1,165 @@
+'use strict';
+
+// Static checks on what ships: manifest, files it points to, translations, HTML ids, remote hosts.
+// They catch the breakages a browser only shows after loading the extension.
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const exists = (p) => fs.existsSync(path.join(ROOT, p));
+const manifest = JSON.parse(read('manifest.json'));
+
+function walk(dir, out = []) {
+	for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+		const rel = path.posix.join(dir, entry.name);
+		if (entry.isDirectory()) walk(rel, out);
+		else out.push(rel);
+	}
+	return out;
+}
+
+const SHIPPED_SOURCE = walk('src').filter((f) => /\.(js|html|css)$/.test(f) && !f.startsWith('src/vendor/'));
+
+test('P01 manifest: MV3, localized name, default locale, version in step with the changelog', () => {
+	assert.equal(manifest.manifest_version, 3);
+	assert.equal(manifest.name, '__MSG_extName__');
+	assert.equal(manifest.description, '__MSG_extDescription__');
+	assert.equal(manifest.default_locale, 'en');
+	assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+	const changelog = read('CHANGELOG.md');
+	assert.match(changelog, new RegExp(`^## \\[${manifest.version.replace(/\./g, '\\.')}\\]`, 'm'));
+});
+
+test('P02 every file the manifest names exists', () => {
+	const files = new Set();
+	files.add(manifest.background.service_worker);
+	files.add(manifest.action.default_popup);
+	files.add(manifest.options_ui.page);
+	for (const icon of Object.values(manifest.icons || {})) files.add(icon);
+	for (const icon of Object.values(manifest.action.default_icon || {})) files.add(icon);
+	for (const cs of manifest.content_scripts) {
+		for (const f of [...(cs.js || []), ...(cs.css || [])]) files.add(f);
+	}
+	for (const war of manifest.web_accessible_resources || []) for (const f of war.resources) files.add(f);
+	for (const f of files) assert.ok(exists(f), `missing: ${f}`);
+});
+
+test('P03 content scripts load in dependency order', () => {
+	const main = manifest.content_scripts.find((cs) => cs.js.includes('src/content/main.js'));
+	const order = main.js;
+	const before = (a, b) => assert.ok(order.indexOf(a) !== -1 && order.indexOf(a) < order.indexOf(b), `${a} before ${b}`);
+	before('src/content/constants.js', 'src/content/ui.js');
+	before('src/content/tokens.js', 'src/content/main.js');
+	before('src/content/strip.js', 'src/content/ui.js');
+	before('src/content/ui.js', 'src/content/main.js');
+	assert.deepEqual(main.matches, ['https://claude.ai/*']);
+});
+
+test('P04 permissions stay small and the only hosts are claude.ai API paths', () => {
+	assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'storage']);
+	assert.deepEqual(manifest.optional_permissions, ['notifications']);
+	for (const host of manifest.host_permissions) assert.match(host, /^https:\/\/claude\.ai\/(api|v1)\//, host);
+	assert.equal(manifest.permissions.includes('scripting'), false);
+	assert.equal(manifest.permissions.includes('tabs'), false);
+	assert.ok(!('<all_urls>' in Object.fromEntries(manifest.host_permissions.map((h) => [h, 1]))));
+});
+
+test('P05 the extension talks to claude.ai only', () => {
+	const allowedHosts = new Set(['claude.ai', 'github.com']);
+	for (const file of SHIPPED_SOURCE) {
+		const text = read(file);
+		for (const m of text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
+			const host = m[1].toLowerCase();
+			if (host === 'www.w3.org') continue; // SVG namespace
+			assert.ok(allowedHosts.has(host), `${file}: ${m[0]}`);
+		}
+		assert.equal(/claude-monitor\.com/.test(text), false, `${file} links to claude-monitor.com`);
+	}
+});
+
+test('P06 the HTML pages have no inline scripts or inline handlers (MV3 CSP)', () => {
+	for (const file of SHIPPED_SOURCE.filter((f) => f.endsWith('.html'))) {
+		const html = read(file);
+		assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(html), false, `${file}: inline script`);
+		assert.equal(/\son[a-z]+\s*=/i.test(html), false, `${file}: inline handler`);
+		for (const m of html.matchAll(/<(?:script|link|img)[^>]*(?:src|href)="([^"]+)"/gi)) {
+			if (/^(https?:|data:|#)/.test(m[1])) {
+				assert.ok(m[1].startsWith('data:') || m[1].startsWith('#'), `${file}: remote resource ${m[1]}`);
+				continue;
+			}
+			assert.ok(exists(path.posix.join(path.posix.dirname(file), m[1])), `${file}: missing ${m[1]}`);
+		}
+	}
+});
+
+test('P07 every element id the popup and options scripts look up exists in their HTML', () => {
+	for (const dir of ['src/popup', 'src/options']) {
+		const js = read(`${dir}/${path.basename(dir)}.js`);
+		const html = read(`${dir}/${path.basename(dir)}.html`);
+		const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+		const used = new Set([
+			...[...js.matchAll(/getElementById\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]),
+			...[...js.matchAll(/querySelector\(\s*['"]#([A-Za-z0-9_-]+)['"]/g)].map((m) => m[1])
+		]);
+		const missing = [...used].filter((id) => !ids.has(id));
+		assert.deepEqual(missing, [], `${dir}: ids missing in the HTML`);
+	}
+});
+
+// ── Translations ───────────────────────────────────────────────────────────
+
+const LOCALES = fs.readdirSync(path.join(ROOT, '_locales'));
+const en = JSON.parse(read('_locales/en/messages.json'));
+const placeholders = (m) => (m.message.match(/\$[A-Z0-9_]+\$|\$\d/g) || []).sort().join(',');
+
+test('P08 all locale files parse, add no keys beyond English and keep placeholders', () => {
+	assert.ok(LOCALES.includes('en'));
+	assert.ok(LOCALES.length >= 20, `locales: ${LOCALES.length}`);
+	for (const lang of LOCALES) {
+		const messages = JSON.parse(read(`_locales/${lang}/messages.json`));
+		for (const [key, entry] of Object.entries(messages)) {
+			assert.equal(typeof entry.message, 'string', `${lang}.${key}`);
+			assert.ok(key in en, `${lang} has ${key}, English does not`);
+			assert.equal(placeholders(entry), placeholders(en[key]), `${lang}.${key} placeholders`);
+			assert.equal(/Claude Monitor|claude-monitor/i.test(entry.message), false, `${lang}.${key} names Claude Monitor`);
+		}
+		assert.ok(messages.extName?.message === 'Claude Counter', `${lang}.extName`);
+		assert.ok(messages.extDescription?.message.length > 10, `${lang}.extDescription`);
+	}
+});
+
+test('P09 every translation key the code uses exists in English', () => {
+	const used = new Map();
+	const add = (key, file) => used.set(key, [...(used.get(key) || []), file]);
+	for (const file of SHIPPED_SOURCE.filter((f) => /^src\/(popup|options|background|content)\//.test(f))) {
+		const text = read(file);
+		for (const m of text.matchAll(/\bmsg\(\s*['"]([A-Za-z0-9_]+)['"]/g)) add(m[1], file);
+		for (const m of text.matchAll(/getMessage\(\s*['"]([A-Za-z0-9_]+)['"]/g)) add(m[1], file);
+		for (const m of text.matchAll(/data-i18n[a-z-]*=["']([A-Za-z0-9_]+)["']/g)) add(m[1], file);
+	}
+	assert.ok(used.size > 40, `keys found: ${used.size}`);
+	const missing = [...used].filter(([key]) => !(key in en)).map(([key, files]) => `${key} (${files[0]})`);
+	assert.deepEqual(missing, []);
+});
+
+test('P10 the manifest, the popup and the strip all use English strings that exist', () => {
+	for (const key of ['extName', 'extDescription', 'sparkSession', 'sparkWeekly', 'barAria', 'barNotLoaded', 'barFreeWaiting']) {
+		assert.ok(en[key]?.message, key);
+	}
+});
+
+test('P11 release hygiene: no leftovers of the removed Claude Monitor features', () => {
+	const banned = /pageBarRequested|barHealth|reviewMoment|whatsNew|WHATS_NEW|uninstall.?url|setUninstallURL|chrome\.scripting|windowsPromo|waitlist/i;
+	for (const file of SHIPPED_SOURCE) assert.equal(banned.test(read(file)), false, file);
+});
+
+test('P12 the third-party notice credits Claude Monitor and files carry the MIT header', () => {
+	assert.match(read('THIRD_PARTY_NOTICES.md'), /Claude Monitor \(MIT\)/);
+	for (const file of ['src/background/background.js', 'src/popup/popup.js', 'src/options/options.js', 'src/content/strip.js']) {
+		assert.match(read(file), /MIT License, Copyright \(c\) Digital Advanced Solutions/, file);
+	}
+});
