@@ -236,3 +236,16 @@ test('P98 the Meter layout keeps the pace marker visible', () => {
 	assert.equal(hidden, null);
 	assert.match(css, /:root\[data-layout="meter"\] \.pace-tick \{/);
 });
+
+test('P99 the popup has a colour mode button that only affects the popup', () => {
+	const html = read('src/popup/popup.html');
+	const js = read('src/popup/popup.js');
+	const css = read('src/popup/popup.css');
+	assert.match(html, /id="modeBtn"/);
+	assert.match(js, /COLOR_MODES = \['auto', 'light', 'dark'\]/);
+	assert.match(js, /chrome\.storage\.local\.set\(\{ colorMode/);
+	assert.match(css, /:root\[data-theme="meter"\]\[data-mode="dark"\]/);
+	assert.match(css, /:not\(\[data-mode="light"\]\)/);
+	const en = JSON.parse(read('_locales/en/messages.json'));
+	for (const k of ['modeAuto', 'modeLight', 'modeDark']) assert.ok(en[k]?.message, k);
+});

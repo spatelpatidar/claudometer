@@ -19,7 +19,7 @@ A browser extension that shows your claude.ai usage limits, the token count of t
 
 - **Usage strip above the chat box**: session (5 hour) and weekly bars with a pace tick, reset countdown, per-model cap, limit forecast and messages left
 - **Toolbar badge and popup**: session percentage on the icon; popup with per-model weekly caps (Fable, Opus, Sonnet, Design), routine runs, extra credits, plan badge and organization picker
-- **Meter layout**: large cards with a Safe / Warning / Critical pill (green under 50%, orange from 50%, red from 80%), a flame when you are on course to hit the limit early, light and dark mode that follow your system. Four other layouts and six themes are in the View menu
+- **Meter layout**: large cards with a Safe / Warning / Critical pill (green under 50%, orange from 50%, red from 80%), a flame when you are on course to hit the limit early, light and dark mode that follow your system, with a header button to force light or dark in the popup only. Four other layouts and six themes are in the View menu
 - **Token count and cache timer**: approximate tokens in the chat against the 200k context, and how long the prompt cache stays warm
 - **Alerts**: desktop notifications at 80% and 95% (configurable) and when a limit resets
 - **History**: a trend line under each bar, up to 30 days, JSON and CSV export

@@ -645,5 +645,14 @@
   },
   "footerIssues": {
     "message": "Issues"
+  },
+  "modeAuto": {
+    "message": "Colours: follow system (click for light)"
+  },
+  "modeLight": {
+    "message": "Colours: light (click for dark)"
+  },
+  "modeDark": {
+    "message": "Colours: dark (click for system)"
   }
 }

@@ -349,6 +349,36 @@ function mirrorTheme(t) {
   try { localStorage.setItem('theme', t); } catch { /* e.g. private mode */ }
 }
 
+// ── Colour mode (system / light / dark) ──────────────────────────────────────
+// Only the Meter theme has both a light and a dark palette. The header button
+// cycles system, light, dark and affects this popup only, never the browser.
+
+const COLOR_MODES = ['auto', 'light', 'dark'];
+
+function applyColorMode(mode) {
+  const m = COLOR_MODES.includes(mode) ? mode : 'auto';
+  if (m === 'auto') document.documentElement.removeAttribute('data-mode');
+  else document.documentElement.setAttribute('data-mode', m);
+  const btn = document.getElementById('modeBtn');
+  if (btn) {
+    btn.dataset.modeState = m;
+    const label = msg(m === 'auto' ? 'modeAuto' : m === 'light' ? 'modeLight' : 'modeDark');
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+}
+
+function setColorMode(mode) {
+  const m = COLOR_MODES.includes(mode) ? mode : 'auto';
+  applyColorMode(m);
+  chrome.storage.local.set({ colorMode: m });
+  try { localStorage.setItem('colorMode', m); } catch { /* e.g. private mode */ }
+}
+
+function readModeMirror() {
+  try { return localStorage.getItem('colorMode'); } catch { return null; }
+}
+
 function readThemeMirror() {
   try { return localStorage.getItem('theme'); } catch { return null; }
 }
@@ -1398,7 +1428,7 @@ function renderOrgSelect() {
 
 const STORED_KEYS = [
   'claudeUsage', 'refreshInterval', 'authBackoff', 'fetchFailures', 'cardPrefs', 'claudePlan',
-  'claudeOrgs', 'claudeOrgId', 'lastRefresh', 'theme', 'layout',
+  'claudeOrgs', 'claudeOrgId', 'lastRefresh', 'theme', 'layout', 'colorMode',
   'usageHistory', 'historyCutAt', 'showSparkline', 'showPaceMarker', 'forecast', 'msgLeft',
   'notifSettings', 'alertsNudgeDismissed',
 ];
@@ -1421,6 +1451,8 @@ function loadData() {
     renderSparkToggle();
     renderPaceToggle();
     applyTheme(s.theme);
+    applyColorMode(s.colorMode);
+    if (s.colorMode) { try { localStorage.setItem('colorMode', s.colorMode); } catch { /* ignore */ } }
     if (s.theme) mirrorTheme(s.theme);
     applyLayout(s.layout);
     if (s.layout) mirrorLayout(s.layout);
@@ -1743,6 +1775,7 @@ chrome.storage.onChanged.addListener((changes) => {
     // Also with no data yet: the plan decides which empty state is shown.
     render(lastData);
   }
+  if (changes.colorMode) applyColorMode(changes.colorMode.newValue);
   if (changes.theme) {
     applyTheme(changes.theme.newValue);
     if (changes.theme.newValue) mirrorTheme(changes.theme.newValue);
@@ -1768,6 +1801,13 @@ chrome.storage.onChanged.addListener((changes) => {
 decorateCards();
 applyI18n();
 applyTheme(readThemeMirror());     // sync, pre-storage: avoids the theme flash
+applyColorMode(readModeMirror());
+document.getElementById('modeBtn')?.addEventListener('click', () => {
+  const current = document.documentElement.getAttribute('data-mode') || 'auto';
+  // Light and dark exist only in the Meter theme, so the button moves to it.
+  if (document.documentElement.getAttribute('data-theme') !== 'meter') setTheme('meter');
+  setColorMode(COLOR_MODES[(COLOR_MODES.indexOf(current) + 1) % COLOR_MODES.length]);
+});
 applyLayout(readLayoutMirror());   // same, for the layout
 document.getElementById('footerSettings')?.addEventListener('click', () => document.getElementById('settingsBtn')?.click());
 loadData();
