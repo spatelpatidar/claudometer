@@ -41,17 +41,17 @@ function createBridgeEnv({ originalFetch, location } = {}) {
 		messages,
 		documentElement,
 		events(type) {
-			return messages.filter((m) => m && m.cc === 'ClaudeCounter' && m.type === type).map((m) => m.payload);
+			return messages.filter((m) => m && m.cc === 'Claudometer' && m.type === type).map((m) => m.payload);
 		},
 		fetch: (...args) => window.fetch(...args),
 		/** Send a request to the bridge the way the content script does. */
 		request(kind, payload) {
 			const requestId = `t-${Math.random().toString(16).slice(2)}`;
-			window.postMessage({ cc: 'ClaudeCounter', type: 'cc:request', requestId, kind, payload });
+			window.postMessage({ cc: 'Claudometer', type: 'cc:request', requestId, kind, payload });
 			return requestId;
 		},
 		post(type, payload) {
-			window.postMessage({ cc: 'ClaudeCounter', type, payload });
+			window.postMessage({ cc: 'Claudometer', type, payload });
 		}
 	};
 }

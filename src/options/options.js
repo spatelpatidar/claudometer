@@ -115,7 +115,7 @@ testBtn.addEventListener('click', async () => {
 
 const HISTORY_KEY = 'usageHistory';
 const HISTORY_DEFAULT_DAYS = 30;
-const EXPORT_SCHEMA = 'claude-counter.history/1';
+const EXPORT_SCHEMA = 'claudometer.history/1';
 const HISTORY_BUCKETS = ['session', 'weekly', 'fable', 'opus', 'sonnet', 'design'];
 
 const retentionEl  = document.getElementById('retentionDays');
@@ -202,7 +202,7 @@ function buildJsonExport(history) {
     schema: EXPORT_SCHEMA,
     exportedAt: new Date().toISOString(),
     client: {
-      name: 'claude-counter-extension',
+      name: 'claudometer-extension',
       version: chrome.runtime.getManifest().version,
     },
     amountsIn: 'major',
@@ -266,13 +266,13 @@ function exportStamp() {
 exportJsonBtn.addEventListener('click', async () => {
   const history = await readHistory();
   if (!history.length) { flashStatus(msg('stNoHistory')); return; }
-  downloadFile(`claude-counter-history-${exportStamp()}.json`, 'application/json', buildJsonExport(history));
+  downloadFile(`claudometer-history-${exportStamp()}.json`, 'application/json', buildJsonExport(history));
   flashStatus(msg('stExported'));
 });
 
 exportCsvBtn.addEventListener('click', async () => {
   const history = await readHistory();
   if (!history.length) { flashStatus(msg('stNoHistory')); return; }
-  downloadFile(`claude-counter-history-${exportStamp()}.csv`, 'text/csv', buildCsvExport(history));
+  downloadFile(`claudometer-history-${exportStamp()}.csv`, 'text/csv', buildCsvExport(history));
   flashStatus(msg('stExported'));
 });

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Claude Counter extension will be documented in this file.
+All notable changes to the Claudometer extension will be documented in this file.
 
 ## [2.3.0] - 2026-11-23
 
@@ -10,15 +10,15 @@ All notable changes to the Claude Counter extension will be documented in this f
 - **New app icon** (all sizes, plus `icons/icon.svg`).
 
 ### Changed
-- **Renamed to Claudometer** (toolbar, popup, settings, chat bar, README, site, all 22 languages). The repository, zip file names and storage keys keep the old `claude-counter` name so existing installs and links keep working.
+- **Renamed to Claudometer** (toolbar, popup, settings, chat bar, README, site, all 22 languages). The repository, zip file names, page URL, internal names and storage keys are renamed from `claude-counter` to `claudometer` too (nothing had been released yet).
 - The usage strip above the chat box uses the app icon (ring and starburst) instead of the old bar-chart tile.
 - Hover tooltips on the chat header (tokens, cache, session, weekly) are cards with the app icon, a title and one short line per fact, with their own colours and a width limit.
 - The popup footer has Settings, Website, GitHub and Issues links in every layout.
-- Help links point to `spatelpatidar/claude-counter`.
+- Help links point to `spatelpatidar/claudometer`.
 - The README and screenshot are new.
 
 ### Removed
-- The userscript. Claude Counter is a browser extension only.
+- The userscript. Claudometer is a browser extension only.
 
 ## [2.2.0] - 2026-11-22
 

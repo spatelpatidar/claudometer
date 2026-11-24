@@ -203,7 +203,7 @@ test('P93 the icons are the supplied tile at every size the manifest names', () 
 
 test('P94 the download page exists, links the zip and has no remote scripts', () => {
 	const page = read('docs/index.html');
-	assert.match(page, /href="claude-counter-extension\.zip"/);
+	assert.match(page, /href="claudometer-extension\.zip"/);
 	assert.doesNotMatch(page, /<script[^>]+src=/);
 	for (const m of page.matchAll(/(?:src|href)="(img\/[^"]+)"/g)) assert.ok(exists(`docs/${m[1]}`), `missing docs/${m[1]}`);
 	assert.ok(exists('.github/workflows/pages.yml'));
@@ -218,7 +218,7 @@ test('P95 no help link still points at the old repository', () => {
 test('P96 the popup footer links to the website, GitHub and the issue page', () => {
 	const html = read('src/popup/popup.html');
 	const footer = html.slice(html.indexOf('id="siteFooter"'));
-	for (const url of ['https://spatelpatidar.github.io/claude-counter/', 'https://github.com/spatelpatidar/claude-counter"', 'https://github.com/spatelpatidar/claude-counter/issues']) {
+	for (const url of ['https://spatelpatidar.github.io/claudometer/', 'https://github.com/spatelpatidar/claudometer"', 'https://github.com/spatelpatidar/claudometer/issues']) {
 		assert.ok(footer.includes(url), `footer lacks ${url}`);
 	}
 	const en = JSON.parse(read('_locales/en/messages.json'));

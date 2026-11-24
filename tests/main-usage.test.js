@@ -352,7 +352,7 @@ test('M12 conversation data for another chat is ignored', async () => {
 
 test('M13 an older read that finishes late does not overwrite a newer one', async () => {
 	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
-	const CC = env.context.ClaudeCounter;
+	const CC = env.context.Claudometer;
 	const original = CC.tokens.computeConversationMetrics;
 	let first = true;
 	CC.tokens.computeConversationMetrics = async (data) => {

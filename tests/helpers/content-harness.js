@@ -112,12 +112,12 @@ function createContentEnv({ files, storage = {}, pathname = '/chat/00000000-0000
 		load,
 		/** Deliver a message to the content script the way the page world does. */
 		send(data) {
-			window.postMessage({ cc: 'ClaudeCounter', ...data });
+			window.postMessage({ cc: 'Claudometer', ...data });
 		},
 		/** A message from another window (an iframe, for example). */
 		sendForeign(data) {
 			setImmediate(() => {
-				for (const fn of listeners.message || []) fn({ source: {}, data: { cc: 'ClaudeCounter', ...data } });
+				for (const fn of listeners.message || []) fn({ source: {}, data: { cc: 'Claudometer', ...data } });
 			});
 		},
 		fire(type, event = {}) {

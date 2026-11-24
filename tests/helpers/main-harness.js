@@ -103,7 +103,7 @@ async function createMainEnv({ storage = {}, pathname = `/chat/${CONV}`, cookie 
 	});
 	env.document.cookie = cookie;
 
-	const CC = env.context.ClaudeCounter;
+	const CC = env.context.Claudometer;
 	CC.ui = { CounterUI: StubUI };
 	CC.tokens = tokens;
 	CC.bridge = bridge;

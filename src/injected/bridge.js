@@ -1,7 +1,7 @@
 (() => {
 	'use strict';
 
-	const CC_MARKER = 'ClaudeCounter';
+	const CC_MARKER = 'Claudometer';
 
 	// New unified claude.ai interface: the reply, including the usage limits, arrives on a
 	// long-lived Connect stream (StreamTimeline). The PerformAction RPC is NOT a turn start: the

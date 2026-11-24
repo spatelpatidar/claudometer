@@ -11,7 +11,7 @@ A browser extension that shows your claude.ai usage limits, the token count of t
   <img src="docs/img/popup-dark.png" width="300" alt="Popup, dark mode">
 </p>
 
-**[Download page](https://spatelpatidar.github.io/claude-counter/)** (after you turn on GitHub Pages, see [Publishing](#publishing)) · [Releases](../../releases)
+**[Download page](https://spatelpatidar.github.io/claudometer/)** (after you turn on GitHub Pages, see [Publishing](#publishing)) · [Releases](../../releases)
 
 > Fork of [she-llac/claude-counter](https://github.com/she-llac/claude-counter) v0.4.2. Features from [Claude Monitor](https://github.com/claude-monitor/claude-monitor-browser-extension), popup design after [ClaudeMeter](https://github.com/eddmann/ClaudeMeter). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -40,7 +40,7 @@ Both methods run side by side; whichever the page uses is picked up.
 
 **Chrome, Edge, Brave or another Chromium browser, version 116 or newer**
 
-1. Download `claude-counter-extension-<version>.zip` from [Releases](../../releases) (or from the download page) and unzip it
+1. Download `claudometer-extension-<version>.zip` from [Releases](../../releases) (or from the download page) and unzip it
 2. Open `chrome://extensions` and turn on **Developer mode**
 3. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json`)
 
@@ -48,7 +48,7 @@ To update, unzip the new version over the old folder and click the reload button
 
 ## Publishing
 
-- **Download page**: the static page is in `docs/`. In the repository go to Settings, Pages, and set Source to **GitHub Actions**. The `Pages` workflow then deploys `docs/` with a fresh `claude-counter-extension.zip` on every push to `main`. You can also host the `docs/` folder anywhere else; put the zip next to `index.html`.
+- **Download page**: the static page is in `docs/`. In the repository go to Settings, Pages, and set Source to **GitHub Actions**. The `Pages` workflow then deploys `docs/` with a fresh `claudometer-extension.zip` on every push to `main`. You can also host the `docs/` folder anywhere else; put the zip next to `index.html`.
 - **Release**: push a tag such as `v2.3.0` (it must match the version in `manifest.json`) and the `Release` workflow builds the zip and attaches it to a GitHub release. The workflow file ships commented out; remove the leading `# ` from every line to turn it on.
 - **Chrome Web Store** (planned): zip `manifest.json`, `icons`, `_locales` and `src`, and upload it in the Chrome Web Store developer dashboard.
 

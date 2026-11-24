@@ -6,7 +6,7 @@ const USAGE_URL   = 'https://claude.ai/settings/usage';
 const SIGN_IN_URL = 'https://claude.ai/login';
 // Free plans have no usage page; their limits arrive with the next reply in the chat.
 const CHAT_URL    = 'https://claude.ai/new';
-const HELP_URL    = 'https://github.com/spatelpatidar/claude-counter/issues';
+const HELP_URL    = 'https://github.com/spatelpatidar/claudometer/issues';
 
 // Must match FETCH_FAIL_STALE in background.js.
 const FETCH_FAIL_STALE = 2;

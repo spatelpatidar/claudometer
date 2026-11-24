@@ -1,7 +1,7 @@
 (() => {
 	'use strict';
 
-	const CC = (globalThis.ClaudeCounter = globalThis.ClaudeCounter || {});
+	const CC = (globalThis.Claudometer = globalThis.Claudometer || {});
 	if (CC.__started) return;
 	CC.__started = true;
 
@@ -525,12 +525,12 @@
 		try {
 			if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
 				const res = await new Promise((resolve) => {
-					chrome.storage.sync.get({ claudeCounterEnabled: true }, (items) => {
-						if (chrome.runtime?.lastError) resolve({ claudeCounterEnabled: true });
-						else resolve(items || { claudeCounterEnabled: true });
+					chrome.storage.sync.get({ claudometerEnabled: true }, (items) => {
+						if (chrome.runtime?.lastError) resolve({ claudometerEnabled: true });
+						else resolve(items || { claudometerEnabled: true });
 					});
 				});
-				return res.claudeCounterEnabled !== false;
+				return res.claudometerEnabled !== false;
 			}
 		} catch {}
 		return true;

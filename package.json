@@ -1,5 +1,5 @@
 {
-	"name": "claude-counter",
+	"name": "claudometer",
 	"private": true,
 	"description": "Test runner entry for the Claudometer browser extension (the extension itself needs no build step).",
 	"license": "MIT",

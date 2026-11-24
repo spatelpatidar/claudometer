@@ -140,11 +140,11 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     <h1 class="fade d2">Track Your <span class="grad">claude.ai</span> Usage</h1>
     <p class="tag fade d3">See your session and weekly limits, token count and cache timer at a glance. A lightweight browser extension for power users.</p>
     <div class="cta fade d4">
-      <a class="btn primary" id="dl" href="claude-counter-extension.zip" download>
+      <a class="btn primary" id="dl" href="claudometer-extension.zip" download>
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         Download the zip
       </a>
-      <a class="btn ghost" href="https://github.com/spatelpatidar/claude-counter">
+      <a class="btn ghost" href="https://github.com/spatelpatidar/claudometer">
         <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
         View on GitHub
       </a>
@@ -208,16 +208,16 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       </div>
     </div>
     <p class="alt center">To update, unzip the new version over the old folder and press reload on the extension card. Releases are also on
-      <a href="https://github.com/spatelpatidar/claude-counter/releases">GitHub Releases</a>.</p>
+      <a href="https://github.com/spatelpatidar/claudometer/releases">GitHub Releases</a>.</p>
   </div>
 </section>
 
 <footer>
   <span class="name grad">Claudometer</span>
   <div class="links">
-    <a href="https://github.com/spatelpatidar/claude-counter">GitHub</a>
-    <a href="https://github.com/spatelpatidar/claude-counter/releases">Releases</a>
-    <a href="https://github.com/spatelpatidar/claude-counter/issues">Issues</a>
+    <a href="https://github.com/spatelpatidar/claudometer">GitHub</a>
+    <a href="https://github.com/spatelpatidar/claudometer/releases">Releases</a>
+    <a href="https://github.com/spatelpatidar/claudometer/issues">Issues</a>
   </div>
   <small>Popup design inspired by <a href="https://github.com/eddmann/ClaudeMeter">ClaudeMeter</a> by Edd Mann (MIT). MIT licensed.</small>
   <small>Claudometer is not affiliated with or endorsed by Anthropic.</small>
@@ -249,7 +249,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   }
 
   // Show the latest release number when GitHub has one.
-  fetch('https://api.github.com/repos/spatelpatidar/claude-counter/releases/latest')
+  fetch('https://api.github.com/repos/spatelpatidar/claudometer/releases/latest')
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (rel) {
       if (rel && rel.tag_name) document.getElementById('badge').lastChild.textContent = ' Latest release ' + rel.tag_name + '. Works in Chrome, Edge and Brave (116+)';

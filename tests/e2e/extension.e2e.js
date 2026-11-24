@@ -77,7 +77,7 @@ async function main() {
 		await page.waitForTimeout(3500);
 
 		const strip = await page.evaluate(() => {
-			const hosts = document.querySelectorAll('#claude-counter-usage-strip');
+			const hosts = document.querySelectorAll('#claudometer-usage-strip');
 			const fieldset = document.querySelector('fieldset');
 			const box = hosts[0]?.getBoundingClientRect();
 			const legacy = document.querySelector('.cc-usageRow');

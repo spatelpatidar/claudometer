@@ -34,7 +34,7 @@
 
 #       - name: Build the extension zip
 #         run: |
-#           zip -r "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" manifest.json icons _locales src
+#           zip -r "claudometer-extension-${GITHUB_REF_NAME#v}.zip" manifest.json icons _locales src
 
 #       - name: Take release notes from CHANGELOG.md
 #         run: |
@@ -53,6 +53,6 @@
 #           GH_TOKEN: ${{ github.token }}
 #         run: |
 #           gh release create "$GITHUB_REF_NAME" \
-#             "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" \
+#             "claudometer-extension-${GITHUB_REF_NAME#v}.zip" \
 #             --title "$GITHUB_REF_NAME" \
 #             --notes-file release-notes.md
