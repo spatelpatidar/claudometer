@@ -229,3 +229,10 @@ test('P97 the product is called Claudometer everywhere users see it', () => {
 	assert.doesNotMatch(read('manifest.json'), /Claude Counter/);
 	for (const f of [...SHIPPED_SOURCE, 'README.md', 'docs/index.html']) assert.doesNotMatch(read(f), /Claude Counter/, f);
 });
+
+test('P98 the Meter layout keeps the pace marker visible', () => {
+	const css = read('src/popup/popup.css');
+	const hidden = css.match(/:root\[data-layout="meter"\][^{]*\.pace-tick[^{]*\{[^}]*display:\s*none/);
+	assert.equal(hidden, null);
+	assert.match(css, /:root\[data-layout="meter"\] \.pace-tick \{/);
+});

@@ -1181,8 +1181,11 @@ body {
 }
 :root[data-layout="meter"] .card-pct.count { font-size: 26px; }
 :root[data-layout="meter"] .card-ring,
-:root[data-layout="meter"] .spark,
-:root[data-layout="meter"] .pace-tick { display: none !important; }
+:root[data-layout="meter"] .spark { display: none !important; }
+
+/* The "|" pace marker: where an even pace would be by now. Kept visible, a bit
+   wider so it reads on the thicker bar. */
+:root[data-layout="meter"] .pace-tick { width: 3px; margin-left: -1.5px; border-radius: 1px; }
 
 :root[data-layout="meter"] .status-badge {
   grid-area: badge;
