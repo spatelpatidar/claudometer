@@ -1,11 +1,11 @@
             
 name: CI
 
-# Runs on every pull request and every push to main. All three jobs must pass before a merge.
+# Runs on every pull request, and is called by the main pipeline (pipeline.yml) after a merge.
+# All three jobs must pass before a merge.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

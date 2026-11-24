@@ -249,3 +249,21 @@ test('P99 the popup has a colour mode button that only affects the popup', () =>
 	const en = JSON.parse(read('_locales/en/messages.json'));
 	for (const k of ['modeAuto', 'modeLight', 'modeDark']) assert.ok(en[k]?.message, k);
 });
+
+test('P100 the pipeline runs CI, then release, then pages, each after the one before', () => {
+	const pipeline = read('.github/workflows/pipeline.yml');
+	assert.match(pipeline, /push:\s*\n\s*branches: \[main\]/);
+	assert.match(pipeline, /ci:\s*\n(?:.*\n)*?\s*uses: \.\/\.github\/workflows\/ci\.yml/);
+	assert.match(pipeline, /release:\s*\n(?:.*\n)*?\s*needs: ci\s*\n\s*uses: \.\/\.github\/workflows\/release\.yml/);
+	assert.match(pipeline, /pages:\s*\n(?:.*\n)*?\s*needs: release\s*\n\s*uses: \.\/\.github\/workflows\/pages\.yml/);
+	for (const f of ['ci', 'release', 'pages']) assert.match(read(`.github/workflows/${f}.yml`), /workflow_call:/, f);
+	// Release must not also fire on tags, or a merge would release twice.
+	assert.doesNotMatch(read('.github/workflows/release.yml'), /tags:/);
+});
+
+test('P101 the CHANGELOG section for the manifest version has release notes in it', () => {
+	const v = manifest.version.replace(/\./g, '\\.');
+	const section = read('CHANGELOG.md').match(new RegExp(`^## \\[${v}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, 'm'));
+	assert.ok(section, `no CHANGELOG section for ${manifest.version}`);
+	assert.ok(section[1].trim().length >= 20, `the CHANGELOG section for ${manifest.version} is empty`);
+});
