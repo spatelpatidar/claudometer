@@ -19,6 +19,9 @@ All notable changes to the Claudometer extension will be documented in this file
 - Help links point to `spatelpatidar/claudometer`.
 - The README and screenshot are new.
 
+### Fixed
+- "Uncaught Error: Extension context invalidated" in the console of an open claude.ai tab after the extension was reloaded or updated. The storage write that raised it is now guarded.
+
 ### Removed
 - The userscript. Claudometer is a browser extension only.
 

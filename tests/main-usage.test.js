@@ -472,3 +472,14 @@ test('M20 reload on the other id: the account is recognised through the saved al
 	assert.equal(second.lastUsage().five_hour.utilization, 20);
 	assert.equal(second.lastUsage().seven_day.utilization, 10);
 });
+
+test('M99 an orphaned script (extension reloaded while the tab stayed open) does not throw', async () => {
+	const env = await createMainEnv({ startMs: START, usage: emptyUsage });
+	const invalidated = () => {
+		throw new Error('Extension context invalidated.');
+	};
+	env.context.chrome.storage.local.set = invalidated;
+	env.context.chrome.storage.local.get = invalidated;
+	await assert.doesNotReject(() => env.emit('cc:org_detected', { orgId: ORG }));
+	await env.clock.advance(MIN);
+});

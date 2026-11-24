@@ -513,8 +513,13 @@
 	CC.bridge.on('cc:org_detected', (payload) => {
 		if (payload?.orgId) {
 			updateOrgIdIfNeeded(payload.orgId);
-			if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-				chrome.storage.local.set({ claude_last_org_id: payload.orgId });
+			try {
+				if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+					chrome.storage.local.set({ claude_last_org_id: payload.orgId });
+				}
+			} catch {
+				// The extension was reloaded or updated while this tab stayed open ("Extension context
+				// invalidated"). This copy of the script is orphaned; reloading the tab starts a new one.
 			}
 			// The saved usage could not be matched earlier if the organisation was still unknown.
 			if (usageMissing()) restoreUsageIfNeeded().catch(() => {});
