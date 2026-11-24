@@ -1139,8 +1139,12 @@ body {
   --green: #1fa83a;  --yellow: #d97a00;  --red: #e0302a;
   --bar-green: #28cd41;  --bar-yellow: #ff9500;  --bar-red: #ff3b30;
 }
+/* Light is the default; dark follows the system unless the colour button in the
+   header forces a mode (data-mode="light" or "dark"). */
+:root[data-theme="meter"] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="meter"] {
+  :root[data-theme="meter"]:not([data-mode="light"]) {
+    color-scheme: dark;
     --bg-0: #1e1e1e;  --bg-1: #2c2c2e;  --bg-2: #3a3a3c;  --bg-3: rgba(235, 235, 245, 0.2);
     --border: rgba(255, 255, 255, 0.08);  --border-lt: rgba(255, 255, 255, 0.18);
     --text-pri: #f5f5f7;  --text-sec: #c7c7cc;  --text-dim: #98989f;
@@ -1148,6 +1152,15 @@ body {
     --green: #32d74b;  --yellow: #ff9f0a;  --red: #ff453a;
     --bar-green: #32d74b;  --bar-yellow: #ff9f0a;  --bar-red: #ff453a;
   }
+}
+:root[data-theme="meter"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-0: #1e1e1e;  --bg-1: #2c2c2e;  --bg-2: #3a3a3c;  --bg-3: rgba(235, 235, 245, 0.2);
+  --border: rgba(255, 255, 255, 0.08);  --border-lt: rgba(255, 255, 255, 0.18);
+  --text-pri: #f5f5f7;  --text-sec: #c7c7cc;  --text-dim: #98989f;
+  --accent-bright: #ea9576;
+  --green: #32d74b;  --yellow: #ff9f0a;  --red: #ff453a;
+  --bar-green: #32d74b;  --bar-yellow: #ff9f0a;  --bar-red: #ff453a;
 }
 .theme-swatch[data-theme="meter"] { background: linear-gradient(135deg, #ececec 50%, #2c2c2e 50%); }
 
@@ -1181,8 +1194,11 @@ body {
 }
 :root[data-layout="meter"] .card-pct.count { font-size: 26px; }
 :root[data-layout="meter"] .card-ring,
-:root[data-layout="meter"] .spark,
-:root[data-layout="meter"] .pace-tick { display: none !important; }
+:root[data-layout="meter"] .spark { display: none !important; }
+
+/* The "|" pace marker: where an even pace would be by now. Kept visible, a bit
+   wider so it reads on the thicker bar. */
+:root[data-layout="meter"] .pace-tick { width: 3px; margin-left: -1.5px; border-radius: 1px; }
 
 :root[data-layout="meter"] .status-badge {
   grid-area: badge;
@@ -1258,3 +1274,15 @@ body {
   color: var(--text-dim); text-decoration: none;
 }
 .site-footer-link:hover { color: var(--accent-bright); }
+
+/* Colour mode button: shows the icon of the current mode (system, light, dark). */
+.mode-icon { display: none; }
+#modeBtn[data-mode-state="auto"] .mode-auto,
+#modeBtn[data-mode-state="light"] .mode-light,
+#modeBtn[data-mode-state="dark"] .mode-dark { display: block; }
+
+/* Five header controls now share the row, so the Meter header is a little tighter. */
+:root[data-layout="meter"] .header-actions { gap: 3px; }
+:root[data-layout="meter"] .header-actions .settings-btn,
+:root[data-layout="meter"] .header-actions .view-btn { width: 26px; height: 26px; }
+:root[data-layout="meter"] .interval-select { font-size: 11px; padding-left: 5px; padding-right: 15px; }

@@ -1,0 +1,37 @@
+name: Main pipeline
+
+# Runs when a pull request is merged (any push to main), in this order:
+#   1. CI       tests, zip build, browser check
+#   2. Release  tag + GitHub release with the zip (skipped if the version is already released)
+#   3. Pages    download page with a fresh zip
+# A step only starts when the one before it passed. Pull requests run CI alone (ci.yml).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One pipeline at a time; a newer merge waits instead of cancelling a release halfway.
+concurrency:
+  group: main-pipeline
+  cancel-in-progress: false
+
+# The called workflows can use at most what is granted here.
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: Release
+    needs: ci
+    uses: ./.github/workflows/release.yml
+
+  pages:
+    name: Pages
+    needs: release
+    uses: ./.github/workflows/pages.yml

@@ -159,6 +159,11 @@
           </div>
         </div>
       </div>
+      <button class="settings-btn" id="modeBtn" type="button" title="Colour mode: follows system" data-mode-state="auto">
+        <svg class="mode-icon mode-auto" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <svg class="mode-icon mode-light" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-2.93 1.41-1.41m11.32-11.32 1.41-1.41M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41"/></svg>
+        <svg class="mode-icon mode-dark" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+      </button>
       <button class="settings-btn" id="settingsBtn" title="Settings and history" data-i18n-title="settingsHistory">
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -434,7 +439,7 @@
     <div class="footer">
       <span class="footer-left">
         <span class="last-updated" id="lastUpdated" aria-live="polite" data-i18n="neverUpdated">Never updated</span>
-        <a class="help-link" href="https://github.com/spatelpatidar/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a>
+        <a class="help-link" href="https://github.com/spatelpatidar/claudometer/issues" data-i18n="somethingWrong">Something wrong?</a>
       </span>
       <button class="open-link" id="openUsagePage" title="Opens claude.ai in a new tab" data-i18n-title="opensClaudeTab">
         <span id="openUsageLabel" data-i18n="openUsagePage">Open usage page</span>
@@ -476,16 +481,16 @@
       <button class="open-usage-btn" id="emptyBtn" hidden></button>
     </div>
 
-    <p class="no-data-help"><a class="help-link" href="https://github.com/spatelpatidar/claude-counter/issues" data-i18n="somethingWrong">Something wrong?</a></p>
+    <p class="no-data-help"><a class="help-link" href="https://github.com/spatelpatidar/claudometer/issues" data-i18n="somethingWrong">Something wrong?</a></p>
   </div><!-- /noData -->
 
   <!-- ── Footer (Meter layout) ───────────────────────────────────────── -->
   <div class="site-footer" id="siteFooter">
     <button class="site-footer-link" id="footerSettings" type="button" data-i18n="footerSettings">Settings</button>
     <nav class="site-footer-links" aria-label="Claudometer links">
-      <a class="site-footer-link" href="https://spatelpatidar.github.io/claude-counter/" target="_blank" rel="noopener" data-i18n="footerWebsite">Website</a>
-      <a class="site-footer-link" href="https://github.com/spatelpatidar/claude-counter" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub</a>
-      <a class="site-footer-link" href="https://github.com/spatelpatidar/claude-counter/issues" target="_blank" rel="noopener" data-i18n="footerIssues">Issues</a>
+      <a class="site-footer-link" href="https://spatelpatidar.github.io/claudometer/" target="_blank" rel="noopener" data-i18n="footerWebsite">Website</a>
+      <a class="site-footer-link" href="https://github.com/spatelpatidar/claudometer" target="_blank" rel="noopener" data-i18n="footerGithub">GitHub</a>
+      <a class="site-footer-link" href="https://github.com/spatelpatidar/claudometer/issues" target="_blank" rel="noopener" data-i18n="footerIssues">Issues</a>
     </nav>
   </div>
 

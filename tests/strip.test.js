@@ -56,7 +56,7 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 	context.globalThis = context;
 	vm.runInContext(CONSTANTS, context, { filename: 'constants.js' });
 	vm.runInContext(SOURCE, context, { filename: 'strip.js' });
-	const CC = context.ClaudeCounter;
+	const CC = context.Claudometer;
 
 	const composer = withComposer ? dom.addComposer() : null;
 	const mounts = [];
@@ -71,7 +71,7 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 		composer,
 		mounts,
 		strip,
-		host: () => dom.doc.querySelector('#claude-counter-usage-strip'),
+		host: () => dom.doc.querySelector('#claudometer-usage-strip'),
 		bar: () => env.host()?.shadow.children[1] ?? null,
 		text: () => env.bar()?.textContent ?? '',
 		segs: () => env.bar()?.querySelectorAll('.seg') ?? []
@@ -91,7 +91,7 @@ function started(opts, usage, extras) {
 
 test('S01 the strip is mounted right before the chat box, once, and says so', () => {
 	const env = started({}, { session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
-	assert.equal(env.doc.querySelectorAll('#claude-counter-usage-strip').length, 1);
+	assert.equal(env.doc.querySelectorAll('#claudometer-usage-strip').length, 1);
 	assert.equal(env.host().parentElement, env.composer.footer);
 	assert.equal(env.host().nextElementSibling, env.composer.fieldset);
 	assert.deepEqual(JSON.parse(JSON.stringify(env.mounts)), [true]);
@@ -228,7 +228,7 @@ test('S14 the strip follows the chat box when the page is rebuilt (navigation)',
 	const next = env.addComposer();
 	env.mutate();
 	return env.clock.advance(100).then(() => {
-		assert.equal(env.doc.querySelectorAll('#claude-counter-usage-strip').length, 1);
+		assert.equal(env.doc.querySelectorAll('#claudometer-usage-strip').length, 1);
 		assert.equal(env.host().nextElementSibling, next.fieldset);
 		assert.deepEqual(JSON.parse(JSON.stringify(env.mounts)), [true], 'no flicker to the fallback');
 	});
@@ -278,7 +278,7 @@ test('S18 a click on the brand opens the details, from the keyboard too', () => 
 test('S19 a copy left behind by an extension update is hidden, ours stays', () => {
 	const env = started({}, { session: win(42, HOUR), weekly: win(63, DAY) });
 	const stale = env.doc.createElement('div');
-	stale.id = 'claude-counter-usage-strip';
+	stale.id = 'claudometer-usage-strip';
 	env.composer.footer.append(stale);
 	env.mutate();
 	return env.clock.advance(100).then(() => {
@@ -318,5 +318,5 @@ test('S23 outside a browser (no shadow DOM or i18n) the module reports itself un
 	const context = vm.createContext({ console, globalThis: {} });
 	context.globalThis = context;
 	vm.runInContext(SOURCE, context);
-	assert.equal(context.ClaudeCounter.strip.supported, false);
+	assert.equal(context.Claudometer.strip.supported, false);
 });

@@ -1,7 +1,7 @@
 (() => {
 	'use strict';
 
-	const CC = (globalThis.ClaudeCounter = globalThis.ClaudeCounter || {});
+	const CC = (globalThis.Claudometer = globalThis.Claudometer || {});
 	if (CC.__started) return;
 	CC.__started = true;
 
@@ -513,8 +513,13 @@
 	CC.bridge.on('cc:org_detected', (payload) => {
 		if (payload?.orgId) {
 			updateOrgIdIfNeeded(payload.orgId);
-			if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-				chrome.storage.local.set({ claude_last_org_id: payload.orgId });
+			try {
+				if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+					chrome.storage.local.set({ claude_last_org_id: payload.orgId });
+				}
+			} catch {
+				// The extension was reloaded or updated while this tab stayed open ("Extension context
+				// invalidated"). This copy of the script is orphaned; reloading the tab starts a new one.
 			}
 			// The saved usage could not be matched earlier if the organisation was still unknown.
 			if (usageMissing()) restoreUsageIfNeeded().catch(() => {});
@@ -525,12 +530,12 @@
 		try {
 			if (typeof chrome !== 'undefined' && chrome.storage?.sync) {
 				const res = await new Promise((resolve) => {
-					chrome.storage.sync.get({ claudeCounterEnabled: true }, (items) => {
-						if (chrome.runtime?.lastError) resolve({ claudeCounterEnabled: true });
-						else resolve(items || { claudeCounterEnabled: true });
+					chrome.storage.sync.get({ claudometerEnabled: true }, (items) => {
+						if (chrome.runtime?.lastError) resolve({ claudometerEnabled: true });
+						else resolve(items || { claudometerEnabled: true });
 					});
 				});
-				return res.claudeCounterEnabled !== false;
+				return res.claudometerEnabled !== false;
 			}
 		} catch {}
 		return true;

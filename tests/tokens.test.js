@@ -39,7 +39,7 @@ context.globalThis = context;
 for (const file of ['content/constants.js', 'vendor/o200k_base.js', 'content/tokens.js']) {
 	vm.runInContext(fs.readFileSync(path.join(SRC, file), 'utf8'), context, { filename: file });
 }
-const { computeConversationMetrics } = context.ClaudeCounter.tokens;
+const { computeConversationMetrics } = context.Claudometer.tokens;
 
 const msg = (uuid, parent, sender, createdAt, content, extra = {}) => ({
 	uuid,

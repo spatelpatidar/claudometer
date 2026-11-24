@@ -1,58 +1,62 @@
-# name: Release
+name: Release
 
-# # Push a tag like v2.2.0 and this tests the code, builds the extension zip and
-# # publishes a GitHub release with the zip attached.
-# on:
-#   push:
-#     tags:
-#       - 'v*'
+# Called by the main pipeline after CI passes. Reads the version from manifest.json, and if no
+# release for it exists yet, tags the merge commit, builds the extension zip and publishes a
+# GitHub release with the zip attached. If the release exists already (the version was not
+# bumped) it does nothing, and the pipeline carries on to the site.
+# Can also be started by hand from the Actions tab.
+on:
+  workflow_call:
+  workflow_dispatch:
 
-# permissions:
-#   contents: write
+permissions:
+  contents: write
 
-# jobs:
-#   release:
-#     runs-on: ubuntu-latest
-#     steps:
-#       - uses: actions/checkout@v4
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-#       - uses: actions/setup-node@v4
-#         with:
-#           node-version: 22
+      - name: Read the version
+        id: v
+        run: echo "version=$(node -p "require('./manifest.json').version")" >> "$GITHUB_OUTPUT"
 
-#       - name: Run tests
-#         run: npm test
+      - name: Check if this version is already released
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release v${{ steps.v.outputs.version }} already exists. Bump the version in manifest.json (and add a CHANGELOG entry) to publish a new one."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
 
-#       - name: Check the tag matches manifest.json
-#         run: |
-#           tag="${GITHUB_REF_NAME#v}"
-#           version="$(node -p "require('./manifest.json').version")"
-#           if [ "$tag" != "$version" ]; then
-#             echo "Tag v$tag does not match manifest.json version $version" >&2
-#             exit 1
-#           fi
+      - name: Build the extension zip
+        if: steps.exists.outputs.exists == 'false'
+        run: zip -r "claudometer-extension-${{ steps.v.outputs.version }}.zip" manifest.json icons _locales src
 
-#       - name: Build the extension zip
-#         run: |
-#           zip -r "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" manifest.json icons _locales src
+      - name: Take release notes from CHANGELOG.md
+        if: steps.exists.outputs.exists == 'false'
+        run: |
+          awk -v v="${{ steps.v.outputs.version }}" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "Release v${{ steps.v.outputs.version }}" > release-notes.md
+          fi
 
-#       - name: Take release notes from CHANGELOG.md
-#         run: |
-#           version="${GITHUB_REF_NAME#v}"
-#           awk -v v="$version" '
-#             $0 ~ "^## \\[" v "\\]" { found = 1; next }
-#             found && /^## \[/ { exit }
-#             found { print }
-#           ' CHANGELOG.md > release-notes.md
-#           if [ ! -s release-notes.md ]; then
-#             echo "Release $GITHUB_REF_NAME" > release-notes.md
-#           fi
-
-#       - name: Publish the release
-#         env:
-#           GH_TOKEN: ${{ github.token }}
-#         run: |
-#           gh release create "$GITHUB_REF_NAME" \
-#             "claude-counter-extension-${GITHUB_REF_NAME#v}.zip" \
-#             --title "$GITHUB_REF_NAME" \
-#             --notes-file release-notes.md
+      - name: Publish the release
+        if: steps.exists.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" \
+            "claudometer-extension-${{ steps.v.outputs.version }}.zip" \
+            --target "${{ github.sha }}" \
+            --title "v${{ steps.v.outputs.version }}" \
+            --notes-file release-notes.md

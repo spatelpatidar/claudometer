@@ -203,7 +203,7 @@ test('P93 the icons are the supplied tile at every size the manifest names', () 
 
 test('P94 the download page exists, links the zip and has no remote scripts', () => {
 	const page = read('docs/index.html');
-	assert.match(page, /href="claude-counter-extension\.zip"/);
+	assert.match(page, /href="claudometer-extension\.zip"/);
 	assert.doesNotMatch(page, /<script[^>]+src=/);
 	for (const m of page.matchAll(/(?:src|href)="(img\/[^"]+)"/g)) assert.ok(exists(`docs/${m[1]}`), `missing docs/${m[1]}`);
 	assert.ok(exists('.github/workflows/pages.yml'));
@@ -218,7 +218,7 @@ test('P95 no help link still points at the old repository', () => {
 test('P96 the popup footer links to the website, GitHub and the issue page', () => {
 	const html = read('src/popup/popup.html');
 	const footer = html.slice(html.indexOf('id="siteFooter"'));
-	for (const url of ['https://spatelpatidar.github.io/claude-counter/', 'https://github.com/spatelpatidar/claude-counter"', 'https://github.com/spatelpatidar/claude-counter/issues']) {
+	for (const url of ['https://spatelpatidar.github.io/claudometer/', 'https://github.com/spatelpatidar/claudometer"', 'https://github.com/spatelpatidar/claudometer/issues']) {
 		assert.ok(footer.includes(url), `footer lacks ${url}`);
 	}
 	const en = JSON.parse(read('_locales/en/messages.json'));
@@ -228,4 +228,42 @@ test('P96 the popup footer links to the website, GitHub and the issue page', () 
 test('P97 the product is called Claudometer everywhere users see it', () => {
 	assert.doesNotMatch(read('manifest.json'), /Claude Counter/);
 	for (const f of [...SHIPPED_SOURCE, 'README.md', 'docs/index.html']) assert.doesNotMatch(read(f), /Claude Counter/, f);
+});
+
+test('P98 the Meter layout keeps the pace marker visible', () => {
+	const css = read('src/popup/popup.css');
+	const hidden = css.match(/:root\[data-layout="meter"\][^{]*\.pace-tick[^{]*\{[^}]*display:\s*none/);
+	assert.equal(hidden, null);
+	assert.match(css, /:root\[data-layout="meter"\] \.pace-tick \{/);
+});
+
+test('P99 the popup has a colour mode button that only affects the popup', () => {
+	const html = read('src/popup/popup.html');
+	const js = read('src/popup/popup.js');
+	const css = read('src/popup/popup.css');
+	assert.match(html, /id="modeBtn"/);
+	assert.match(js, /COLOR_MODES = \['auto', 'light', 'dark'\]/);
+	assert.match(js, /chrome\.storage\.local\.set\(\{ colorMode/);
+	assert.match(css, /:root\[data-theme="meter"\]\[data-mode="dark"\]/);
+	assert.match(css, /:not\(\[data-mode="light"\]\)/);
+	const en = JSON.parse(read('_locales/en/messages.json'));
+	for (const k of ['modeAuto', 'modeLight', 'modeDark']) assert.ok(en[k]?.message, k);
+});
+
+test('P100 the pipeline runs CI, then release, then pages, each after the one before', () => {
+	const pipeline = read('.github/workflows/pipeline.yml');
+	assert.match(pipeline, /push:\s*\n\s*branches: \[main\]/);
+	assert.match(pipeline, /ci:\s*\n(?:.*\n)*?\s*uses: \.\/\.github\/workflows\/ci\.yml/);
+	assert.match(pipeline, /release:\s*\n(?:.*\n)*?\s*needs: ci\s*\n\s*uses: \.\/\.github\/workflows\/release\.yml/);
+	assert.match(pipeline, /pages:\s*\n(?:.*\n)*?\s*needs: release\s*\n\s*uses: \.\/\.github\/workflows\/pages\.yml/);
+	for (const f of ['ci', 'release', 'pages']) assert.match(read(`.github/workflows/${f}.yml`), /workflow_call:/, f);
+	// Release must not also fire on tags, or a merge would release twice.
+	assert.doesNotMatch(read('.github/workflows/release.yml'), /tags:/);
+});
+
+test('P101 the CHANGELOG section for the manifest version has release notes in it', () => {
+	const v = manifest.version.replace(/\./g, '\\.');
+	const section = read('CHANGELOG.md').match(new RegExp(`^## \\[${v}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, 'm'));
+	assert.ok(section, `no CHANGELOG section for ${manifest.version}`);
+	assert.ok(section[1].trim().length >= 20, `the CHANGELOG section for ${manifest.version} is empty`);
 });

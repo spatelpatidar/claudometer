@@ -52,7 +52,7 @@ function createUiEnv({ startMs = START } = {}) {
 	for (const file of ['content/constants.js', 'content/ui.js']) {
 		vm.runInContext(fs.readFileSync(path.join(SRC, file), 'utf8'), context, { filename: file });
 	}
-	const CC = context.ClaudeCounter;
+	const CC = context.Claudometer;
 	// main.js provides this in the extension; here it never finds anything.
 	CC.waitForElement = () => new Promise(() => {});
 

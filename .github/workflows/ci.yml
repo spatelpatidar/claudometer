@@ -1,11 +1,11 @@
             
 name: CI
 
-# Runs on every pull request and every push to main. All three jobs must pass before a merge.
+# Runs on every pull request, and is called by the main pipeline (pipeline.yml) after a merge.
+# All three jobs must pass before a merge.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
@@ -38,10 +38,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the zip
-        run: zip -r claude-counter-extension.zip manifest.json icons _locales src
+        run: zip -r claudometer-extension.zip manifest.json icons _locales src
       - name: Check what is inside
         run: |
-          listing="$(unzip -Z1 claude-counter-extension.zip)"
+          listing="$(unzip -Z1 claudometer-extension.zip)"
           echo "$listing" | grep -qx 'manifest.json'
           echo "$listing" | grep -qx 'src/background/background.js'
           echo "$listing" | grep -qx 'src/content/strip.js'
@@ -50,13 +50,13 @@ jobs:
             echo "tests, .git or node_modules ended up in the zip" >&2
             exit 1
           fi
-          size=$(stat -c %s claude-counter-extension.zip)
+          size=$(stat -c %s claudometer-extension.zip)
           echo "zip size: $size bytes"
           test "$size" -lt 5242880
       - uses: actions/upload-artifact@v4
         with:
-          name: claude-counter-extension
-          path: claude-counter-extension.zip
+          name: claudometer-extension
+          path: claudometer-extension.zip
           if-no-files-found: error
 
   browser:

@@ -1,5 +1,5 @@
 {
-  "_comment": "Real StreamTimeline frames captured on a Free account (Chrome, 2026-10-11). Conversation, block and session ids are anonymised; no account data. The protocol digest with all notes lives outside the repo (Google Drive, claude-counter-fixtures-v2.json).",
+  "_comment": "Real StreamTimeline frames captured on a Free account (Chrome, 2026-10-11). Conversation, block and session ids are anonymised; no account data. The protocol digest with all notes lives outside the repo (Google Drive, claudometer-fixtures-v2.json).",
   "frames": {
     "limits_7d_first": {
       "hex": "00000000770a7552110a0f313739313734333536333636382d305801225e0801280032176f7665726167655f6e6f745f70726f766973696f6e65644a09666976655f686f75726a190a02376412130801120608f0b1bed60619000000000000d03f6a190a0235681213080112060898daafd6061952b81e85eb51e83f"

@@ -1,7 +1,7 @@
 (() => {
 	'use strict';
 
-	const CC = (globalThis.ClaudeCounter = globalThis.ClaudeCounter || {});
+	const CC = (globalThis.Claudometer = globalThis.Claudometer || {});
 
 	function getRuntime() {
 		return globalThis.browser?.runtime || globalThis.chrome?.runtime || null;
@@ -20,7 +20,7 @@
 			window.addEventListener('message', (event) => {
 				if (event.source !== window) return;
 				const data = event.data;
-				if (!data || data.cc !== 'ClaudeCounter') return;
+				if (!data || data.cc !== 'Claudometer') return;
 
 				if (data.type === 'cc:bridge_ready') {
 					this.isReady = true;
@@ -67,7 +67,7 @@
 				this._pending.set(requestId, { resolve, reject, timeoutId });
 				window.postMessage(
 					{
-						cc: 'ClaudeCounter',
+						cc: 'Claudometer',
 						type: 'cc:request',
 						requestId,
 						kind,

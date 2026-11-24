@@ -10,7 +10,7 @@
 (() => {
 	'use strict';
 
-	const CC = (globalThis.ClaudeCounter = globalThis.ClaudeCounter || {});
+	const CC = (globalThis.Claudometer = globalThis.Claudometer || {});
 
 	const SUPPORTED =
 		typeof Element === 'function' &&
@@ -23,7 +23,7 @@
 		return;
 	}
 
-	const HOST_ID = 'claude-counter-usage-strip';
+	const HOST_ID = 'claudometer-usage-strip';
 	const FETCH_FAIL_STALE = 2; // matches FETCH_FAIL_STALE in background.js
 	const WARN_AT_DEFAULT = 80; // matches NOTIF_DEFAULTS.warnAt in background.js
 	const SAME_WINDOW_MS = 60 * 1000;

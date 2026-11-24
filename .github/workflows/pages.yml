@@ -1,38 +1,37 @@
-# name: Pages
+name: Pages
 
-# # Publishes the download page (docs/) with a fresh extension zip next to it.
-# # Turn it on once: repository Settings > Pages > Source: GitHub Actions.
-# on:
-#   push:
-#     branches: [main]
-#     paths: ['docs/**', 'manifest.json', 'src/**', 'icons/**', '_locales/**']
-#   workflow_dispatch:
+# Publishes the download page (docs/) with a fresh extension zip next to it.
+# Called by the main pipeline after the release step. Turn it on once:
+# repository Settings > Pages > Source: GitHub Actions.
+on:
+  workflow_call:
+  workflow_dispatch:
 
-# permissions:
-#   contents: read
-#   pages: write
-#   id-token: write
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-# concurrency:
-#   group: pages
-#   cancel-in-progress: true
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
-# jobs:
-#   deploy:
-#     runs-on: ubuntu-latest
-#     environment:
-#       name: github-pages
-#       url: ${{ steps.deployment.outputs.page_url }}
-#     steps:
-#       - uses: actions/checkout@v4
-#       - name: Build the site
-#         run: |
-#           mkdir _site
-#           cp -r docs/. _site/
-#           zip -r _site/claude-counter-extension.zip manifest.json icons _locales src -x "*.DS_Store"
-#       - uses: actions/configure-pages@v5
-#       - uses: actions/upload-pages-artifact@v3
-#         with:
-#           path: _site
-#       - id: deployment
-#         uses: actions/deploy-pages@v4
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site
+        run: |
+          mkdir _site
+          cp -r docs/. _site/
+          zip -r _site/claudometer-extension.zip manifest.json icons _locales src -x "*.DS_Store"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
