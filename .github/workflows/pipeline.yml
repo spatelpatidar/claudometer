@@ -17,6 +17,7 @@ concurrency:
 
 # The called workflows can use at most what is granted here.
 permissions:
+  actions: read      # deploy-pages looks up the site artifact through the API
   contents: write
   pages: write
   id-token: write
