@@ -2,10 +2,21 @@
 
 All notable changes to the Claudometer extension will be documented in this file.
 
+## [2.4.0] - 2026-11-24
+
+### Added
+- **Firefox and Safari builds.** `scripts/build.js` makes `claudometer-chromium.zip`, `claudometer-firefox.zip` and `claudometer-safari.zip` from the same code. Only `manifest.json` differs: Firefox and Safari get a background script list instead of a service worker. The Safari zip includes `README-SAFARI.txt` (Safari needs a Mac with Xcode to wrap the extension). CI builds all three and lints the Firefox build with `web-ext`.
+- **The download page detects your browser** and offers the matching zip, install steps and address (`chrome://`, `edge://`, `brave://`, `about:debugging`), with links to the other builds. On a phone it says to use a computer.
+
+### Changed
+- Releases attach all three zips (`claudometer-chromium-<version>.zip`, `-firefox-` and `-safari-`). The site serves `claudometer-chromium.zip`, `claudometer-firefox.zip` and `claudometer-safari.zip`.
+- Firefox installs are temporary until the add-on is signed on addons.mozilla.org. Neither new build has been tested in a real Firefox or Safari yet.
+
 ## [2.3.0] - 2026-11-23
 
 ### Added
 - **Meter layout**, now the default for new installs: large cards with a status pill (Safe under 50%, Warning from 50%, Critical from 80%), a 36 px percentage, an 8 px bar, a clock on the reset line and a flame when the pace forecast says the limit arrives before the reset. The design follows the [ClaudeMeter](https://github.com/eddmann/ClaudeMeter) macOS app (MIT, see THIRD_PARTY_NOTICES.md). The **Meter theme** follows the system light or dark setting. Anyone who already picked a layout or theme keeps it.
+- **One pipeline after a merge** (`pipeline.yml`): CI, then Release (tag and GitHub release from the `manifest.json` version, skipped if it exists), then Pages. CI, Release and Pages are reusable workflows and can also be run by hand.
 - **Download page** in `docs/` (static HTML) and a `pages.yml` workflow that publishes it with a fresh extension zip.
 - **New app icon** (all sizes, plus `icons/icon.svg`).
 

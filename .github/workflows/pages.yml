@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the download page (docs/) with a fresh extension zip next to it.
+# Publishes the download page (docs/) with fresh Chromium, Firefox and Safari zips next to it.
 # Called by the main pipeline after the release step. Turn it on once:
 # repository Settings > Pages > Source: GitHub Actions.
 on:
@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read      # deploy-pages looks up the site artifact through the API
   contents: read
   pages: write
   id-token: write
@@ -26,9 +27,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the site
         run: |
+          node scripts/build.js all --out dist
           mkdir _site
           cp -r docs/. _site/
-          zip -r _site/claudometer-extension.zip manifest.json icons _locales src -x "*.DS_Store"
+          cp dist/claudometer-*.zip _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

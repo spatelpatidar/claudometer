@@ -32,31 +32,41 @@ jobs:
       - run: npm test
 
   package:
-    name: Build the extension zip
+    name: Build the zips (Chromium, Firefox, Safari)
     runs-on: ubuntu-latest
     needs: test
     steps:
       - uses: actions/checkout@v4
-      - name: Build the zip
-        run: zip -r claudometer-extension.zip manifest.json icons _locales src
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the zips
+        run: node scripts/build.js all --out dist
       - name: Check what is inside
         run: |
-          listing="$(unzip -Z1 claudometer-extension.zip)"
-          echo "$listing" | grep -qx 'manifest.json'
-          echo "$listing" | grep -qx 'src/background/background.js'
-          echo "$listing" | grep -qx 'src/content/strip.js'
-          echo "$listing" | grep -qx '_locales/en/messages.json'
-          if echo "$listing" | grep -Eq '^(tests|\.git|node_modules)/'; then
-            echo "tests, .git or node_modules ended up in the zip" >&2
-            exit 1
-          fi
-          size=$(stat -c %s claudometer-extension.zip)
-          echo "zip size: $size bytes"
-          test "$size" -lt 5242880
+          for t in chromium firefox safari; do
+            zip="dist/claudometer-$t.zip"
+            listing="$(unzip -Z1 "$zip")"
+            echo "$listing" | grep -qx 'manifest.json'
+            echo "$listing" | grep -qx 'src/background/background.js'
+            echo "$listing" | grep -qx 'src/content/strip.js'
+            echo "$listing" | grep -qx '_locales/en/messages.json'
+            if echo "$listing" | grep -Eq '^(tests|\.git|node_modules)/'; then
+              echo "tests, .git or node_modules ended up in $zip" >&2
+              exit 1
+            fi
+            size=$(stat -c %s "$zip")
+            echo "$zip: $size bytes"
+            test "$size" -lt 5242880
+          done
+          unzip -p dist/claudometer-firefox.zip manifest.json | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8'));if(!m.background.scripts||m.background.service_worker)process.exit(1)"
+          unzip -p dist/claudometer-chromium.zip manifest.json | node -e "const m=JSON.parse(require('fs').readFileSync(0,'utf8'));if(!m.background.service_worker)process.exit(1)"
+      - name: Lint the Firefox build
+        run: npx --yes web-ext lint --source-dir dist/firefox
       - uses: actions/upload-artifact@v4
         with:
-          name: claudometer-extension
-          path: claudometer-extension.zip
+          name: claudometer-zips
+          path: dist/*.zip
           if-no-files-found: error
 
   browser:
