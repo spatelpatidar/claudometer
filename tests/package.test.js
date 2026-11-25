@@ -203,8 +203,11 @@ test('P93 the icons are the supplied tile at every size the manifest names', () 
 
 test('P94 the download page exists, links the zip and has no remote scripts', () => {
 	const page = read('docs/index.html');
-	assert.match(page, /href="claudometer-extension\.zip"/);
-	assert.doesNotMatch(page, /<script[^>]+src=/);
+	assert.match(page, /href="claudometer-chromium\.zip"/);
+	for (const m of page.matchAll(/<script[^>]+src="([^"]+)"/g)) {
+		assert.doesNotMatch(m[1], /^(https?:)?\/\//, `remote script ${m[1]}`);
+		assert.ok(exists(`docs/${m[1]}`), `missing docs/${m[1]}`);
+	}
 	for (const m of page.matchAll(/(?:src|href)="(img\/[^"]+)"/g)) assert.ok(exists(`docs/${m[1]}`), `missing docs/${m[1]}`);
 	assert.ok(exists('.github/workflows/pages.yml'));
 });
@@ -266,4 +269,66 @@ test('P101 the CHANGELOG section for the manifest version has release notes in i
 	const section = read('CHANGELOG.md').match(new RegExp(`^## \\[${v}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, 'm'));
 	assert.ok(section, `no CHANGELOG section for ${manifest.version}`);
 	assert.ok(section[1].trim().length >= 20, `the CHANGELOG section for ${manifest.version} is empty`);
+});
+
+const { buildManifest } = require('../scripts/build.js');
+const SITE = require('../docs/browser.js');
+
+test('P102 manifest per browser: Chromium keeps the service worker, Firefox and Safari get a script list', () => {
+	const src = JSON.parse(read('manifest.json'));
+	const before = JSON.stringify(src);
+	const c = buildManifest(src, 'chromium');
+	const f = buildManifest(src, 'firefox');
+	const s = buildManifest(src, 'safari');
+	assert.equal(JSON.stringify(src), before, 'input must not change');
+	assert.equal(c.background.service_worker, 'src/background/background.js');
+	for (const m of [f, s]) {
+		assert.deepEqual(m.background, { scripts: ['src/background/background.js'] });
+		assert.equal(m.minimum_chrome_version, undefined);
+	}
+	assert.ok(f.browser_specific_settings.gecko.id, 'Firefox keeps its add-on id');
+	assert.equal(c.browser_specific_settings, undefined);
+	assert.equal(s.browser_specific_settings, undefined);
+	assert.equal(f.version, src.version);
+	assert.throws(() => buildManifest(src, 'netscape'));
+});
+
+test('P103 the site picks the right build for each browser', () => {
+	const UA = {
+		chrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+		edge: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
+		opera: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 OPR/112.0.0.0',
+		firefox: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0',
+		safari: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15',
+		iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+		android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
+	};
+	const d = (ua, x) => SITE.detect(ua, x);
+	assert.deepEqual(d(UA.chrome), { family: 'chromium', name: 'Chrome', mobile: false });
+	assert.equal(d(UA.chrome, { brave: true }).name, 'Brave');
+	assert.deepEqual(d(UA.edge), { family: 'chromium', name: 'Edge', mobile: false });
+	assert.equal(d(UA.opera).name, 'Opera');
+	assert.deepEqual(d(UA.firefox), { family: 'firefox', name: 'Firefox', mobile: false });
+	assert.deepEqual(d(UA.safari), { family: 'safari', name: 'Safari', mobile: false });
+	assert.equal(d(UA.iphone).mobile, true);
+	assert.equal(d(UA.android).mobile, true);
+	assert.equal(d(UA.safari, { touchPoints: 5 }).mobile, true, 'iPad reports as a Mac');
+	assert.equal(d('curl/8').family, 'unknown');
+	assert.equal(d(undefined).family, 'unknown');
+	for (const fam of ['chromium', 'firefox', 'safari']) {
+		assert.ok(SITE.BUILDS[fam].file.endsWith('.zip'));
+		assert.equal(SITE.steps({ family: fam, name: 'Chrome' }).length, 3);
+	}
+	assert.match(SITE.steps({ family: 'chromium', name: 'Edge' })[1][1], /edge:\/\/extensions/);
+	assert.match(SITE.steps({ family: 'firefox', name: 'Firefox' })[2][1], /temporary/i);
+});
+
+test('P104 workflows build every browser and the site and release attach them', () => {
+	for (const f of ['.github/workflows/release.yml', '.github/workflows/pages.yml', '.github/workflows/ci.yml']) {
+		const y = read(f);
+		assert.match(y, /scripts\/build\.js all/, f);
+	}
+	const rel = read('.github/workflows/release.yml');
+	for (const t of ['chromium', 'firefox', 'safari']) assert.match(rel, new RegExp(`claudometer-${t}-\\$\\{\\{`), t);
+	for (const t of ['chromium', 'firefox', 'safari']) assert.ok(read('docs/browser.js').includes(`claudometer-${t}.zip`), t);
 });

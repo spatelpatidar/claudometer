@@ -1,8 +1,8 @@
 name: Release
 
 # Called by the main pipeline after CI passes. Reads the version from manifest.json, and if no
-# release for it exists yet, tags the merge commit, builds the extension zip and publishes a
-# GitHub release with the zip attached. If the release exists already (the version was not
+# release for it exists yet, tags the merge commit, builds the Chromium, Firefox and Safari
+# zips and publishes a GitHub release with them attached. If the release exists already (the version was not
 # bumped) it does nothing, and the pipeline carries on to the site.
 # Can also be started by hand from the Actions tab.
 on:
@@ -34,9 +34,13 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the extension zip
+      - name: Build the zips
         if: steps.exists.outputs.exists == 'false'
-        run: zip -r "claudometer-extension-${{ steps.v.outputs.version }}.zip" manifest.json icons _locales src
+        run: |
+          node scripts/build.js all --out dist
+          for t in chromium firefox safari; do
+            mv "dist/claudometer-$t.zip" "claudometer-$t-${{ steps.v.outputs.version }}.zip"
+          done
 
       - name: Take release notes from CHANGELOG.md
         if: steps.exists.outputs.exists == 'false'
@@ -56,7 +60,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ steps.v.outputs.version }}" \
-            "claudometer-extension-${{ steps.v.outputs.version }}.zip" \
+            "claudometer-chromium-${{ steps.v.outputs.version }}.zip" \
+            "claudometer-firefox-${{ steps.v.outputs.version }}.zip" \
+            "claudometer-safari-${{ steps.v.outputs.version }}.zip" \
             --target "${{ github.sha }}" \
             --title "v${{ steps.v.outputs.version }}" \
             --notes-file release-notes.md

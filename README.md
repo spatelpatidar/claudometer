@@ -38,19 +38,42 @@ Both methods run side by side; whichever the page uses is picked up.
 
 ## Installation
 
-**Chrome, Edge, Brave or another Chromium browser, version 116 or newer**
+The [download page](https://spatelpatidar.github.io/claudometer/) detects your browser and offers the matching build. The same zips are on [Releases](../../releases).
 
-1. Download `claudometer-extension-<version>.zip` from [Releases](../../releases) (or from the download page) and unzip it
+**Chrome, Edge, Brave or another Chromium browser, version 116 or newer** (`claudometer-chromium-<version>.zip`)
+
+1. Unzip it
 2. Open `chrome://extensions` and turn on **Developer mode**
 3. Click **Load unpacked** and choose the unzipped folder (the one with `manifest.json`)
 
-To update, unzip the new version over the old folder and click the reload button on the extension card. Firefox is not supported.
+To update, unzip the new version over the old folder and click the reload button on the extension card.
+
+**Firefox 142 or newer** (`claudometer-firefox-<version>.zip`)
+
+1. Open `about:debugging#/runtime/this-firefox`
+2. Click **Load Temporary Add-on** and pick the zip
+
+Firefox removes temporary add-ons when it closes, so you repeat this after a restart. A permanent install needs the add-on signed by Mozilla (addons.mozilla.org), which is not set up yet.
+
+**Safari on a Mac** (`claudometer-safari-<version>.zip`)
+
+Safari cannot load a zip. Unzip it and run `xcrun safari-web-extension-converter claudometer-safari --app-name Claudometer` (needs Xcode), then press Run in Xcode and enable the extension in Safari Settings. Without an Apple Developer account you must turn on Develop, Allow Unsigned Extensions each time Safari starts. The zip includes `README-SAFARI.txt` with the steps.
+
+The Firefox and Safari builds are made by `scripts/build.js`. Only `manifest.json` differs (a background script list instead of a service worker). The Firefox build passes `web-ext lint`; neither build has been tested in a real Firefox or Safari yet, so report anything that breaks.
 
 ## Publishing
 
-- **Download page**: the static page is in `docs/`. In the repository go to Settings, Pages, and set Source to **GitHub Actions**. The `Pages` workflow then deploys `docs/` with a fresh `claudometer-extension.zip` on every push to `main`. You can also host the `docs/` folder anywhere else; put the zip next to `index.html`.
-- **Release**: push a tag such as `v2.3.0` (it must match the version in `manifest.json`) and the `Release` workflow builds the zip and attaches it to a GitHub release. The workflow file ships commented out; remove the leading `# ` from every line to turn it on.
-- **Chrome Web Store** (planned): zip `manifest.json`, `icons`, `_locales` and `src`, and upload it in the Chrome Web Store developer dashboard.
+Merging a pull request into `main` runs one pipeline (`.github/workflows/pipeline.yml`), in this order. Each step starts only if the one before it passed:
+
+1. **CI**: tests, zip builds for all three browsers, a Firefox lint and a Chrome load check (the same CI also runs on every pull request)
+2. **Release**: reads the version from `manifest.json`, tags the merge commit as `v<version>` and publishes a GitHub release with `claudometer-chromium-<version>.zip`, `claudometer-firefox-<version>.zip` and `claudometer-safari-<version>.zip`. The notes come from the matching `CHANGELOG.md` section. If that version is already released, this step does nothing.
+3. **Pages**: deploys `docs/` with fresh `claudometer-chromium.zip`, `claudometer-firefox.zip` and `claudometer-safari.zip`
+
+To ship a new version, bump `version` in `manifest.json` and add a `## [x.y.z]` section to `CHANGELOG.md` in the same pull request. A merge without a version bump skips the release and still refreshes the site.
+
+One-time setup: Settings, Pages, Source: **GitHub Actions**. Each workflow can also be started by hand from the Actions tab.
+
+**Chrome Web Store** (planned): upload `claudometer-chromium.zip` (from `node scripts/build.js chromium`) in the Chrome Web Store developer dashboard.
 
 ## How it works
 
