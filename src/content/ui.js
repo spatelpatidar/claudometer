@@ -274,10 +274,7 @@
 			this._stripMounted = null;
 			if (CC.strip?.supported) {
 				this._strip = new CC.strip.UsageStrip({
-					onMountChange: (mounted) => {
-						this._stripMounted = mounted;
-						this._syncLegacyLine();
-					}
+					onMountChange: (mounted) => this._onStripMount(mounted)
 				});
 				this._syncLegacyLine();
 				this._strip.start();
@@ -286,6 +283,13 @@
 			this._setupTooltips();
 			this._observeDom();
 			this._observeTheme();
+		}
+
+		_onStripMount(mounted) {
+			this._stripMounted = mounted;
+			this._syncLegacyLine();
+			if (mounted && this.headerPlacement !== 'strip' && this.headerContainer?.firstChild) this._mountHeaderInStrip();
+			else if (!mounted && this.headerPlacement === 'strip') this.attachHeader();
 		}
 
 		_observeTheme() {
@@ -451,6 +455,7 @@
 		 * which are mounted next to the chat input and work in every layout seen so far.
 		 */
 		_mountHeaderFallback() {
+			if (this._mountHeaderInStrip()) return true;
 			if (this._mountHeaderByTitle()) return true;
 			return this._mountHeaderAboveBars();
 		}
@@ -468,9 +473,31 @@
 			st.top = '';
 			st.zIndex = '';
 			st.pointerEvents = '';
+			this.headerContainer.removeAttribute('slot');
+		}
+
+		/**
+		 * With the usage strip on the page the token count and cache timer go to its right end, one
+		 * row with the session and weekly bars. (The old bars are hidden then, so "above the bars"
+		 * would put them inside the text field.) Without a strip they stay under the chat title.
+		 */
+		_mountHeaderInStrip() {
+			const host = this._strip?.host;
+			if (!host || !host.isConnected || this._stripMounted === false || !this.headerContainer) return false;
+			this._resetHeaderStyle();
+			this.headerContainer.setAttribute('slot', 'tail');
+			if (this.headerContainer.parentElement !== host) host.appendChild(this.headerContainer);
+			this.headerContainer.style.paddingLeft = '0';
+			this.headerInFallback = true;
+			this.headerPlacement = 'strip';
+			this._badRowTicks = 0;
+			this._renderHeader();
+			this._strip.render();
+			return true;
 		}
 
 		_mountHeaderAboveBars() {
+			if (this._mountHeaderInStrip()) return true;
 			const line = this.usageLine;
 			if (!line || !line.parentElement || !this.headerContainer) return false;
 			if (line.previousElementSibling !== this.headerContainer) line.before(this.headerContainer);
@@ -673,6 +700,12 @@
 		}
 
 		attachHeader() {
+			// With the usage strip up, the token count and cache timer live at its right end.
+			// Under the chat title is only for pages where the strip cannot be mounted.
+			if (this._mountHeaderInStrip()) {
+				this.refreshProgressChrome();
+				return;
+			}
 			const trigger = document.querySelector(CC.DOM.CHAT_HEADER_ANCHOR);
 			if (!trigger) {
 				this._mountHeaderFallback();

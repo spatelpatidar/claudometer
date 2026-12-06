@@ -1216,6 +1216,17 @@ body {
 :root[data-layout="meter"] .status-badge[data-status="safe"]     { color: var(--green); }
 :root[data-layout="meter"] .status-badge[data-status="warning"]  { color: var(--yellow); }
 :root[data-layout="meter"] .status-badge[data-status="critical"] { color: var(--red); }
+/* Critical beats: a soft red ring that grows and fades, like the pill on the download page. */
+:root[data-layout="meter"] .status-badge[data-status="critical"] {
+  animation: critical-beat 2.4s ease-in-out infinite;
+}
+@keyframes critical-beat {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--red) 45%, transparent); }
+  60%      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--red) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-layout="meter"] .status-badge[data-status="critical"] { animation: none; }
+}
 :root[data-layout="meter"] .status-badge[data-status="safe"] .i-safe,
 :root[data-layout="meter"] .status-badge[data-status="warning"] .i-warning,
 :root[data-layout="meter"] .status-badge[data-status="critical"] .i-critical { display: block; }

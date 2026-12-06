@@ -428,3 +428,38 @@ test('install and startup only set up polling; permission grants re-attach click
 	assert.equal(bg.handlers.permAdded.length, 1);
 	bg.handlers.permAdded[0]();
 });
+
+// ── Worker wake-up ────────────────────────────────────────────────────────
+
+test('a worker that starts without a poll alarm creates it, with no install or startup event', async () => {
+	// Disabling and re-enabling the extension clears its alarms, and neither
+	// onInstalled nor onStartup fires then. The alarm has to be re-checked
+	// every time the worker starts, or polling stays off for good.
+	const bg = loadBackground();
+	await new Promise((r) => setTimeout(r, 20));
+	assert.ok(bg.rec.alarms.some((a) => a.name === 'claudetrack-poll' && a.info.periodInMinutes === 5));
+});
+
+test('a worker that starts with the poll alarm already set does not replace it', async () => {
+	const bg = loadBackground();
+	await new Promise((r) => setTimeout(r, 20));
+	const before = bg.rec.alarms.length;
+	await bg.call('setupAlarm');
+	assert.equal(bg.rec.alarms.length, before);
+});
+
+test('a worker start keeps a saved refresh interval', async () => {
+	const bg = loadBackground({ store: { refreshInterval: 15 } });
+	await new Promise((r) => setTimeout(r, 20));
+	assert.equal(bg.rec.alarms.find((a) => a.name === 'claudetrack-poll').info.periodInMinutes, 15);
+});
+
+test('opening claude.ai (auto REFRESH) brings back a lost poll alarm, even when the refresh is throttled', async () => {
+	const bg = loadBackground();
+	await new Promise((r) => setTimeout(r, 20));
+	bg.rec.alarms.length = 0;  // the alarm was cleared while the worker stayed alive
+	bg.data.forcedRefreshAt = Date.now();
+	const res = plain(await bg.send({ type: 'REFRESH', source: 'auto' }, claudePage));
+	assert.deepEqual(res, { ok: true, refreshed: false, reason: 'throttled' });
+	assert.ok(bg.rec.alarms.some((a) => a.name === 'claudetrack-poll' && a.info.periodInMinutes === 5));
+});

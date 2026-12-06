@@ -609,3 +609,66 @@ test('U45 a page without a positioned element around the bar (the body would be 
 	assert.equal(env.ui.headerPlacement, 'bars');
 	assert.equal(env.ui.headerContainer.style.position, '');
 });
+
+// The strip is up and the chat title is being renamed (an input, no title text): the counter must not
+// end up above the hidden old bars, which is inside the text field.
+function addFakeStrip(env) {
+	const host = env.document.createElement('div');
+	env.document.body.appendChild(host);
+	let renders = 0;
+	env.ui._strip = { host, render: () => { renders += 1; } };
+	env.ui._onStripMount(true);
+	return { host, renders: () => renders };
+}
+
+test('U46 strip up: the counter is at the right end of the strip, not above the hidden bars', () => {
+	const { env } = setup(null);
+	const strip = addFakeStrip(env);
+	assert.equal(env.ui.headerPlacement, 'strip', 'the strip mounts after the counter waited elsewhere');
+	env.ui.setConversationTitle('Můj rodinný rozpočet');
+	assert.equal(env.ui.headerPlacement, 'strip');
+	assert.equal(env.ui.headerContainer.parentElement, strip.host);
+	assert.equal(env.ui.headerContainer.getAttribute('slot'), 'tail');
+	assert.notEqual(env.ui.usageLine.previousElementSibling, env.ui.headerContainer);
+	assert.ok(strip.renders() >= 1, 'the strip is redrawn so it can fit the counter');
+});
+
+test('U47 strip up: a title bar or a renamed title does not pull the counter out of the strip', async () => {
+	const { env } = setup(null);
+	const strip = addFakeStrip(env);
+	const bar = buildTitleBar(env);
+	layOut(env, bar, WIDE());
+	env.ui.setConversationTitle('Můj rodinný rozpočet');
+	await env.clock.advance(2000);
+	env.ui.tick();
+	env.ui.tick();
+	env.ui.tick();
+	assert.equal(env.ui.headerPlacement, 'strip');
+	assert.equal(env.ui.headerContainer.parentElement, strip.host);
+});
+
+test('U47b strip up, usual title anchor present: the counter still goes to the strip', () => {
+	const { env } = setup();
+	const strip = addFakeStrip(env);
+	env.dom.buildHeader();
+	env.ui.attachHeader();
+	assert.equal(env.ui.headerPlacement, 'strip');
+	assert.equal(env.ui.headerContainer.parentElement, strip.host);
+});
+
+test('U47c the strip goes away: the counter goes back to its old place under the title', () => {
+	const { env } = setup();
+	addFakeStrip(env);
+	const { title } = env.dom.buildHeader();
+	assert.equal(env.ui.headerPlacement, 'strip');
+	env.ui._onStripMount(false);
+	assert.equal(env.ui.headerPlacement, 'anchor');
+	assert.equal(title.nextElementSibling, env.ui.headerContainer);
+	assert.equal(env.ui.headerContainer.getAttribute('slot'), null);
+});
+
+test('U48 without a strip the old fallback above the bars still works', () => {
+	const { env } = setup(null);
+	env.ui.setConversationTitle('Můj rodinný rozpočet');
+	assert.equal(env.ui.headerPlacement, 'bars');
+});

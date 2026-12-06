@@ -147,6 +147,9 @@ class FakeElement {
 	getAttribute(k) {
 		return k in this.attributes ? this.attributes[k] : null;
 	}
+	removeAttribute(k) {
+		delete this.attributes[k];
+	}
 	hasAttribute(k) {
 		return k in this.attributes;
 	}

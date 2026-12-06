@@ -332,3 +332,10 @@ test('P104 workflows build every browser and the site and release attach them', 
 	for (const t of ['chromium', 'firefox', 'safari']) assert.match(rel, new RegExp(`claudometer-${t}-\\$\\{\\{`), t);
 	for (const t of ['chromium', 'firefox', 'safari']) assert.ok(read('docs/browser.js').includes(`claudometer-${t}.zip`), t);
 });
+
+test('P105 the Critical pill in the Meter popup beats, and stops for reduced motion', () => {
+	const css = read('src/popup/popup.css');
+	assert.match(css, /status-badge\[data-status="critical"\]\s*\{\s*animation:\s*critical-beat/);
+	assert.match(css, /@keyframes critical-beat/);
+	assert.match(css, /prefers-reduced-motion[^}]*\{\s*:root\[data-layout="meter"\] \.status-badge\[data-status="critical"\] \{ animation: none/);
+});
