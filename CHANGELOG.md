@@ -1,6 +1,14 @@
 # Changelog
 
 All notable changes to the Claudometer extension will be documented in this file.
+## [2.4.1] - 2026-12-01
+
+### Changed
+- The token count and cache timer now sit at the right end of the usage strip above the chat box, in one row with the session and weekly bars, instead of under the chat title. This also fixes them jumping into the message box while a chat is being renamed. Where the strip cannot be shown they stay under the title as before. On a very narrow window the counter hides instead of adding a second line.
+- The Critical status pill in the popup beats (a soft red ring), like the one on the download page. It stops when the system asks to reduce motion.
+
+### Fixed
+- **Background worker stayed inactive and the usage never refreshed** after the extension was disabled and enabled again. The poll alarm was created only on install and browser startup, and neither event fires on re-enable. The worker now checks the alarm every time it starts and whenever claude.ai (a new page or a switch back to an open tab) or the popup is opened.
 
 ## [2.4.0] - 2026-11-24
 

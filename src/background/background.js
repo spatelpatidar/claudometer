@@ -241,6 +241,13 @@ chrome.runtime.onStartup.addListener(() => {
   refreshUsage();
 });
 
+// The poll alarm is also checked on every worker start, not only on install and
+// browser startup. Alarms are cleared when the extension is disabled and enabled
+// again (and in some restart paths), and neither event fires then, so polling
+// would stay off for good with the worker idle. setupAlarm leaves a matching
+// alarm alone, so this costs one read per wake-up.
+setupAlarm().catch(() => { /* retried on the next wake-up */ });
+
 function clampInterval(value) {
   const minutes = Math.round(Number(value));
   if (!Number.isFinite(minutes) || minutes <= 0) return POLL_MIN;
@@ -350,6 +357,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 // (popup opened, in-page UI loaded) is skipped within a minute of the
 // last forced refresh, so opening the popup repeatedly doesn't hammer claude.ai.
 async function requestRefresh(source) {
+  // Before the throttle: opening claude.ai or the popup also brings back a poll
+  // alarm that was lost (see the worker-start check above).
+  await setupAlarm().catch(() => {});
   const now = Date.now();
   if (source === 'auto') {
     const { forcedRefreshAt } = await chrome.storage.local.get('forcedRefreshAt');

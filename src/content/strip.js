@@ -123,7 +123,7 @@
 	}
 
 	const STYLE = `
-		:host { all: initial; display: block; }
+		:host { all: initial; display: block; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 		.bar {
 			--green: #22c55e; --amber: #f59e0b; --red: #ef4444; --brand: #D67A57;
 			--text: #d6d3cd; --dim: #8f8b84; --track: rgba(255,255,255,0.10);
@@ -143,6 +143,9 @@
 		.brand svg { display: block; width: 16px; height: 16px; flex: none; }
 		.brand:hover .brand-name { color: var(--text); }
 		.bar.tight .clock { display: none; }
+		/* The token count and cache timer, when the page has no title to put them under. */
+		::slotted([slot="tail"]) { margin-left: auto; }
+		.bar.notail ::slotted([slot="tail"]) { display: none; }
 		.brand:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 		@media (max-width: 900px) { .brand-name { display: none; } }
 		@media (max-width: 520px) { .reset { display: none; } }
@@ -493,15 +496,19 @@
 				bar.append(el('span', 'note', free ? msg('barFreeWaiting') : msg('barNotLoaded')));
 			}
 
+			const tail = el('slot');
+			tail.name = 'tail';
+			bar.append(tail);
 			this.root.replaceChildren(el('style', null, STYLE), bar);
 			this._fitClocks(bar);
 		}
 
 		// A second line pushes claude.ai's chat up, so the clocks in brackets go first.
 		_fitClocks(bar) {
-			if (!bar.querySelector('.clock')) return;
+			const tail = [...(this.host?.querySelectorAll(':scope > [slot="tail"]') || [])];
+			if (!bar.querySelector('.clock') && tail.length === 0) return;
 			const oneLine = () => {
-				const tops = [...bar.children]
+				const tops = [...bar.children, ...tail]
 					.map((n) => n.getBoundingClientRect())
 					.filter((r) => r.width > 0)
 					.map((r) => r.top);
@@ -509,7 +516,10 @@
 			};
 			if (oneLine()) return;
 			bar.classList.add('tight');
-			if (!oneLine()) bar.classList.remove('tight');
+			if (oneLine()) return;
+			bar.classList.remove('tight');
+			// Still two lines: the token count gives way, the usage bars stay.
+			if (tail.length) bar.classList.add('notail');
 		}
 	}
 

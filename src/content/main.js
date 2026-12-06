@@ -478,6 +478,21 @@
 	} catch {}
 	loadExtras();
 
+	// Opening claude.ai, or coming back to an open claude.ai tab, wakes the background worker (Chrome
+	// stops it when idle): it re-checks its poll alarm (lost when the extension was disabled and
+	// enabled again) and refreshes the usage, throttled to once a minute.
+	function wakeWorker() {
+		try {
+			if (chrome.runtime?.id) chrome.runtime.sendMessage({ type: 'REFRESH', source: 'auto' }, () => void chrome.runtime.lastError);
+		} catch {}
+	}
+	wakeWorker();
+	try {
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') wakeWorker();
+		});
+	} catch {}
+
 	function sleep(ms) {
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
