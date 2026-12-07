@@ -12,7 +12,9 @@ const SRC = path.join(__dirname, '../../src');
 
 function createFakeDocument() {
 	const documentElement = { dataset: {} };
+	const listeners = {};
 	return {
+		__listeners: listeners,
 		documentElement,
 		body: null,
 		cookie: '',
@@ -22,7 +24,9 @@ function createFakeDocument() {
 		querySelector: () => null,
 		querySelectorAll: () => [],
 		createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {}, addEventListener() {} }),
-		addEventListener() {}
+		addEventListener(type, fn) {
+			(listeners[type] = listeners[type] || []).push(fn);
+		}
 	};
 }
 
@@ -122,6 +126,10 @@ function createContentEnv({ files, storage = {}, pathname = '/chat/00000000-0000
 		},
 		fire(type, event = {}) {
 			for (const fn of listeners[type] || []) fn({ type, ...event });
+		},
+		/** An event on the document (visibilitychange, ...). */
+		fireDocument(type, event = {}) {
+			for (const fn of document.__listeners[type] || []) fn({ type, ...event });
 		},
 		async settle(ms = 20) {
 			await new Promise((r) => setTimeout(r, ms));

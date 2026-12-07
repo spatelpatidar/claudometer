@@ -1,6 +1,29 @@
 # Changelog
 
 All notable changes to the Claudometer extension will be documented in this file.
+## [2.4.2] - 2026-12-08
+ 
+### Fixed
+- Free plan: the bar and popup stayed on "Your Free plan limits appear after your next message" even after sending messages. Since 2026-12-05 claude.ai sends the reply stream (`StreamTimeline`) as server-sent events, each one a base64 Connect frame, instead of a binary body. The bridge only read the binary form, so it never saw the limits. It now reads both. Reply frames (compressed) and end frames are skipped without being decoded. Same cause as upstream Claude Monitor issue #93, fixed there in 1.24.1.
+- The on-page usage bar showed old numbers after you came back to a claude.ai tab. It now re-reads usage when you return, if its last reading is more than 30 seconds old.
+- The background worker was only woken when the tab became visible. It is now also woken when the window gets focus, when the tab is restored from the back/forward cache, and when the network comes back. Switching windows no longer skips the wake-up.
+- A wake-up message that the worker missed while starting up is now retried once after 1.5 seconds.
+- A refresh that failed because claude.ai could not be reached (for example, network not up after the computer wakes) no longer blocks the next automatic refresh for 60 seconds. Sign-in failures still keep the 60-second gap.
+
+- Free plan: the bar did not update after you came back to a tab. `/usage` returns nothing on Free, so numbers only arrive with a reply, and a reply reaches one tab only. The tab that gets the reply now saves the numbers with a time, and every other tab of the same account takes them over when the snapshot changes and when you return to the tab. Snapshots from another account, or saved without a time, are ignored.
+
+### Changed
+- Usage that arrives with a reply counts as fresh, so returning to the tab right after sending a message does not trigger an extra request.
+- Several events arriving together (visibility change plus focus) cause one wake-up and one request, not two.
+
+### Not changed
+- The hourly refresh for a tab that stays open is the same.
+- A tab left open while the extension is reloaded still needs a page reload.
+
+### Tests
+- Added 23 tests: 14 in `tests/main-usage.test.js` (return-to-tab behavior and multi-tab sync), 2 in `tests/background.test.js` (worker throttle) and 7 in `tests/bridge-connect.test.js` (reply stream as server-sent events).
+- The test helpers now support document events and extension messages.
+
 ## [2.4.1] - 2026-12-01
 
 ### Changed

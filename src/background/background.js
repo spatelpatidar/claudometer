@@ -367,7 +367,13 @@ async function requestRefresh(source) {
     if (since >= 0 && since < AUTO_REFRESH_GAP_MS) return { refreshed: false, reason: 'throttled' };
   }
   await chrome.storage.local.set({ forcedRefreshAt: now });
-  return refreshUsage({ force: true });
+  const result = await refreshUsage({ force: true });
+  // A read that never reached claude.ai (the network is not up yet after the computer wakes) must
+  // not block the retry when the page comes back or the connection returns. Auth failures keep the gap.
+  if (!result.refreshed && result.reason === 'api-fetch-failed') {
+    await chrome.storage.local.remove('forcedRefreshAt');
+  }
+  return result;
 }
 
 // The bar's brand mark. Opening the popup from a page message has no user

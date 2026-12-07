@@ -463,3 +463,36 @@ test('opening claude.ai (auto REFRESH) brings back a lost poll alarm, even when 
 	assert.deepEqual(res, { ok: true, refreshed: false, reason: 'throttled' });
 	assert.ok(bg.rec.alarms.some((a) => a.name === 'claudetrack-poll' && a.info.periodInMinutes === 5));
 });
+test('a refresh that never reached claude.ai does not throttle the retry', async () => {
+	// The computer just woke up and the network is not back yet: the page asks again when it gets
+	// focus or the connection returns, and that must not be answered with "throttled".
+	let online = false;
+	const bg = loadBackground({
+		fetchImpl: async () => {
+			if (!online) throw new TypeError('Failed to fetch');
+			return { ok: true, status: 200, json: async () => [] };
+		}
+	});
+	await new Promise((r) => setTimeout(r, 20));
+	delete bg.data.forcedRefreshAt;
+
+	const first = plain(await bg.send({ type: 'REFRESH', source: 'auto' }, claudePage));
+	assert.equal(first.refreshed, false);
+	assert.equal(first.reason, 'api-fetch-failed');
+	assert.equal(bg.data.forcedRefreshAt, undefined, 'the gap is released');
+
+	online = true;
+	const second = plain(await bg.send({ type: 'REFRESH', source: 'auto' }, claudePage));
+	assert.notEqual(second.reason, 'throttled');
+});
+
+test('a refresh that was answered keeps the one-minute gap for automatic refreshes', async () => {
+	const bg = loadBackground({ fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({}) }) });
+	await new Promise((r) => setTimeout(r, 20));
+	delete bg.data.forcedRefreshAt;
+	const first = plain(await bg.send({ type: 'REFRESH', source: 'auto' }, claudePage));
+	assert.equal(first.reason, 'auth-failed');
+	assert.equal(typeof bg.data.forcedRefreshAt, 'number');
+	const second = plain(await bg.send({ type: 'REFRESH', source: 'auto' }, claudePage));
+	assert.equal(second.reason, 'throttled');
+});
