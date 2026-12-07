@@ -186,6 +186,53 @@ code{font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:.9em;backgro
 .terminal button:active{transform:scale(.85)}
 .terminal button svg{grid-area:1/1;width:20px;height:20px}
 .terminal button .k{animation:checkPop .5s var(--spring)}
+/* usage strip mock (all rules scoped to .stage so they cannot touch other .bar / .seg elements) */
+.stage{
+  --mock-bg:#fcfbf8; --mock-ink:#26241f; --mock-muted:#6f6b63; --mock-line:#8a857c; --mock-track:#e3e1dc;
+  --safe:#2fa05c; --safe-ink:#19753f; --warn:#e3960b; --warn-ink:#935700; --crit:#d8412f; --crit-ink:#b42c1c;
+  --shadow:rgba(22,32,42,.28);
+  max-width:56rem;margin:56px auto 0;padding:clamp(20px,4vw,40px);text-align:left;
+  background:var(--mock-bg);color:var(--mock-ink);border:1px solid var(--line);border-radius:20px;
+  box-shadow:0 40px 70px -40px var(--shadow)}
+html.dark .stage{
+  --mock-bg:#232220; --mock-ink:#ece9e2; --mock-muted:#a39e93; --mock-line:#5e5a52; --mock-track:#3a3833;
+  --safe:#3dbe78; --safe-ink:#5cd491; --warn:#f0ae2e; --warn-ink:#f3bb55; --crit:#f2604e; --crit-ink:#ff8272;
+  --shadow:rgba(0,0,0,.6)}
+.stage .strip{display:flex;flex-direction:column;gap:12px;padding:0 6px 16px;font-size:15px;color:var(--mock-muted)}
+.stage .strip-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px}
+.stage .seg{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.stage .seg img{width:22px;height:22px;border-radius:5px;display:block}
+.stage .seg .name{color:var(--mock-muted)}
+.stage .bar{position:relative;width:110px;height:7px;border-radius:4px;background:var(--mock-track)}
+.stage .bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 1%);border-radius:4px;background:var(--c);animation:stageFill 1.2s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
+.stage .bar b{position:absolute;top:-3px;bottom:-3px;left:calc(var(--p) * 1%);width:2px;border-radius:1px;background:var(--mock-ink);animation:stageTick .4s ease-out 1.1s both}
+.stage .pct{font-weight:700;color:var(--t)}
+.stage [data-s="safe"]{--c:var(--safe);--t:var(--safe-ink)}
+.stage [data-s="warn"]{--c:var(--warn);--t:var(--warn-ink)}
+.stage [data-s="crit"]{--c:var(--crit);--t:var(--crit-ink)}
+.stage .composer{min-height:112px;padding:22px 26px;border:1.5px solid var(--mock-line);border-radius:22px;font-size:17px;color:var(--mock-ink)}
+@keyframes stageFill{from{width:0}}
+@keyframes stageTick{from{opacity:0}}
+@media (max-width:560px){.stage .seg{white-space:normal}}
+@media (prefers-reduced-motion:reduce){.stage .bar i,.stage .bar b{animation:none}}
+
+/* download cards */
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;max-width:60rem;margin:0 auto 48px}
+.dl-card{display:flex;flex-direction:column;padding:28px}
+.dl-top{display:flex;justify-content:space-between;align-items:flex-start}
+.dl-top .ico{margin-bottom:20px}
+.dl-card h3{margin-bottom:4px}
+.dl-sub{font-size:15px;margin-bottom:18px}
+.dl-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:16px;margin-bottom:22px;
+  border-top:1px dashed var(--line);font-size:14px;color:var(--dim)}
+.dl-ver{display:none;font-size:13px;font-weight:700;color:var(--coral);padding:3px 12px;border-radius:999px;
+  background:rgba(var(--coral-rgb),.12);border:1px solid rgba(var(--coral-rgb),.25);white-space:nowrap}
+.dl-ver.on{display:inline-block;animation:pop .5s var(--spring) both}
+.btn.primary .dl-ver{color:#fff;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);font-size:13px;padding:2px 10px}
+.dl-card .btn{justify-content:center;width:100%;padding:14px 24px;font-size:16px}
+.dl-card.mine{border-color:rgba(var(--coral-rgb),.55);box-shadow:0 0 32px rgba(var(--coral-rgb),.18)}
+.dl-mine{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff;padding:4px 12px;border-radius:999px;
+  background:linear-gradient(135deg,#d97757,#b4532f)}
 .alt{margin-top:32px;color:var(--faint)}
 .alt a{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;text-decoration:none;transition:background-size .35s var(--ease),color .25s var(--ease)}
 .alt a:hover{background-size:100% 1px}
@@ -258,6 +305,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       <a class="btn primary" id="dl" href="claudometer-chromium.zip" download>
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span id="dlText">Download the zip</span>
+        <span class="dl-ver hero-ver" data-version></span>
       </a>
       <a class="btn ghost" href="https://github.com/spatelpatidar/claudometer">
         <svg fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
@@ -268,6 +316,28 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     <div class="badge fade d5" id="badge">
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M21.17 8H12M3.95 6.06 8.54 14M10.88 21.94 15.46 14"/></svg>
       Works in Chrome, Edge, Brave, Firefox and Safari
+    </div>
+
+    <div class="stage fade d5" role="img" aria-label="The Claudometer usage strip above the claude.ai message box: session at 42 percent, weekly at 63 percent, Opus weekly at 88 percent, about 14 messages left.">
+      <div class="strip" aria-hidden="true">
+        <div class="strip-row">
+          <span class="seg"><img src="img/icon.png" alt="" width="22" height="22"><span class="name">Claudometer</span></span>
+          <span class="seg" data-s="safe">Session
+            <span class="bar"><i style="--v:42;--d:.1s"></i><b style="--p:53"></b></span>
+            <span class="pct">42%</span><span>2h 23m (11:40 AM)</span></span>
+          <span class="seg">limit ~9:56 AM (39m)</span>
+          <span class="seg">≈ 14 msgs left</span>
+        </div>
+        <div class="strip-row">
+          <span class="seg" data-s="warn">Weekly
+            <span class="bar"><i style="--v:63;--d:.25s"></i><b style="--p:57"></b></span>
+            <span class="pct">63%</span><span>2d 23h</span></span>
+          <span class="seg" data-s="crit">Opus weekly
+            <span class="bar"><i style="--v:88;--d:.4s"></i></span>
+            <span class="pct">88%</span><span>2d 23h</span></span>
+        </div>
+      </div>
+      <div class="composer" aria-hidden="true">Reply to Claude...</div>
     </div>
   </div>
 </header>
@@ -309,6 +379,29 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 <section class="block" id="installation">
   <div class="wrap">
     <div class="head reveal"><h2>Install in a minute</h2><p>No store account needed. Download, unzip and load it in your browser.</p></div>
+    <div class="dl-grid reveal-group" id="dlList">
+      <div class="card dl-card reveal" data-build="chromium">
+        <div class="dl-top"><div class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M21 8.5h-9M3.9 6.5l4.6 8M10.9 21l4.6-8"/></svg></div></div>
+        <h3>Chrome, Edge and Brave</h3>
+        <p class="dl-sub">and other Chromium browsers</p>
+        <div class="dl-meta"><span>Version 116 or newer</span><span class="dl-ver" data-version></span></div>
+        <a class="btn ghost" href="claudometer-chromium.zip" download><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download</a>
+      </div>
+      <div class="card dl-card reveal" data-build="firefox">
+        <div class="dl-top"><div class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg></div></div>
+        <h3>Firefox</h3>
+        <p class="dl-sub">loads as a temporary add-on</p>
+        <div class="dl-meta"><span>Version 142 or newer</span><span class="dl-ver" data-version></span></div>
+        <a class="btn ghost" href="claudometer-firefox.zip" download><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download</a>
+      </div>
+      <div class="card dl-card reveal" data-build="safari">
+        <div class="dl-top"><div class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg></div></div>
+        <h3>Safari on a Mac</h3>
+        <p class="dl-sub">wrapped into an app with Xcode</p>
+        <div class="dl-meta"><span>Needs a Mac with Xcode</span><span class="dl-ver" data-version></span></div>
+        <a class="btn ghost" href="claudometer-safari.zip" download><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download</a>
+      </div>
+    </div>
     <div class="steps reveal-group" id="steps">
       <div class="card step reveal"><div class="num">1</div><div><h3>Download and unzip</h3><p>Use the Download button above, then unzip the file into a folder you will keep. The browser reads the extension from that folder.</p></div></div>
       <div class="card step reveal"><div class="num">2</div><div><h3>Open the extensions page</h3><p>Go to the address below (<code>edge://extensions</code> in Edge) and turn on <strong>Developer mode</strong>.</p></div></div>
@@ -399,7 +492,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 
   /* ---------- scroll reveal with stagger ---------- */
   var els = document.querySelectorAll('.reveal');
-  document.querySelectorAll('.grid, .steps').forEach(function (group) {
+  document.querySelectorAll('.grid, .steps, .dl-grid').forEach(function (group) {
     group.querySelectorAll('.reveal').forEach(function (el, i) { el.style.animationDelay = (i * 0.12) + 's'; });
   });
   if (!('IntersectionObserver' in window) || reduce) {
@@ -434,7 +527,8 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   (function () {
     var B = window.ClaudometerBrowser;
     if (!B) return;
-    var info = B.detect(navigator.userAgent, { brave: !!navigator.brave, touchPoints: navigator.maxTouchPoints });
+    function pick(isBrave) {
+    var info = B.detect(navigator.userAgent, { brave: isBrave, touchPoints: navigator.maxTouchPoints });
     var fam = B.BUILDS[info.family] ? info.family : 'chromium';
     var dl = document.getElementById('dl');
     dl.setAttribute('href', B.BUILDS[fam].file);
@@ -458,13 +552,46 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       return '<a href="' + B.BUILDS[k].file + '" download>' + B.BUILDS[k].label + '</a>';
     });
     document.getElementById('others').innerHTML = 'Also available for ' + others.join(' and ') + '.';
+    }
+    // Brave looks like Chrome in the user agent. navigator.brave exists only in Brave,
+    // and isBrave() is its official async check, so run once now and again when it answers.
+    pick(!!navigator.brave);
+    if (navigator.brave && typeof navigator.brave.isBrave === 'function') {
+      navigator.brave.isBrave().then(function (yes) { pick(!!yes); }).catch(function () {});
+    }
   })();
 
-  // Show the latest release number when GitHub has one.
-  fetch('https://api.github.com/repos/spatelpatidar/claudometer/releases/latest')
+  /* ---------- highlight the visitor's browser card ---------- */
+  (function () {
+    var B = window.ClaudometerBrowser;
+    if (!B) return;
+    var info = B.detect(navigator.userAgent, { brave: !!navigator.brave, touchPoints: navigator.maxTouchPoints });
+    if (!B.BUILDS[info.family]) return;
+    var card = document.querySelector('.dl-card[data-build="' + info.family + '"]');
+    if (!card) return;
+    card.classList.add('mine');
+    var tag = document.createElement('span');
+    tag.className = 'dl-mine';
+    tag.textContent = 'Your browser';
+    card.querySelector('.dl-top').appendChild(tag);
+    var btn = card.querySelector('.btn');
+    btn.classList.remove('ghost');
+    btn.classList.add('primary');
+  })();
+
+  /* ---------- live version from the Cloudflare worker ---------- */
+  fetch('https://respondo.shailendrapatidar00.workers.dev/', { headers: { Accept: 'application/json' } })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (rel) {
-      if (rel && rel.tag_name) document.getElementById('badge').lastChild.textContent = ' Latest release ' + rel.tag_name + '. Works in Chrome, Edge, Brave, Firefox and Safari';
+    .then(function (data) {
+      var v = data && data.claudometer;
+      if (!v) return;
+      v = 'v' + String(v).replace(/^v/i, '');
+      document.querySelectorAll('[data-version]').forEach(function (el) {
+        el.textContent = v;
+        el.classList.add('on');
+      });
+      // Same version in the hero badge.
+      document.getElementById('badge').lastChild.textContent = ' Latest release ' + v + '. Works in Chrome, Edge, Brave, Firefox and Safari';
     }).catch(function () {});
 })();
 </script>
