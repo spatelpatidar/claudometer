@@ -191,7 +191,7 @@ code{font-family:"SF Mono","Fira Code",Consolas,monospace;font-size:.9em;backgro
   --mock-bg:#fcfbf8; --mock-ink:#26241f; --mock-muted:#6f6b63; --mock-line:#8a857c; --mock-track:#e3e1dc;
   --safe:#2fa05c; --safe-ink:#19753f; --warn:#e3960b; --warn-ink:#935700; --crit:#d8412f; --crit-ink:#b42c1c;
   --shadow:rgba(22,32,42,.28);
-  max-width:56rem;margin:56px auto 0;padding:clamp(20px,4vw,40px);text-align:left;
+  max-width:74rem;margin:56px auto 0;padding:clamp(20px,4vw,40px);text-align:left;
   background:var(--mock-bg);color:var(--mock-ink);border:1px solid var(--line);border-radius:20px;
   box-shadow:0 40px 70px -40px var(--shadow)}
 html.dark .stage{
@@ -210,11 +210,42 @@ html.dark .stage{
 .stage [data-s="safe"]{--c:var(--safe);--t:var(--safe-ink)}
 .stage [data-s="warn"]{--c:var(--warn);--t:var(--warn-ink)}
 .stage [data-s="crit"]{--c:var(--crit);--t:var(--crit-ink)}
-.stage .composer{min-height:112px;padding:22px 26px;border:1.5px solid var(--mock-line);border-radius:22px;font-size:17px;color:var(--mock-ink)}
+.stage .composer{display:flex;flex-direction:column;justify-content:space-between;gap:28px;min-height:112px;padding:20px 20px 14px 26px;border:1.5px solid var(--mock-line);border-radius:22px;font-size:17px;color:var(--mock-ink)}
+.stage .c-text{color:var(--mock-muted)}
+.stage .c-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stage .c-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.stage .composer svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage .c-btn{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--mock-muted)}
+.stage .c-mode{display:inline-flex;padding:2px;border:1px solid var(--mock-track);border-radius:9px;font-size:13px;font-weight:600;color:var(--mock-muted)}
+.stage .c-mode span{padding:3px 10px;border-radius:7px}
+.stage .c-mode .on{background:var(--mock-track);color:var(--mock-ink)}
+.stage .c-model{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mock-muted)}
+.stage .c-model .spark{width:16px;height:16px;stroke:#d97757}
+.stage .c-model .chev{width:14px;height:14px}
+.stage .c-send{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#d97757;color:#fff}
+.stage .c-note{margin-top:14px;text-align:center;font-size:13px;color:var(--mock-muted)}
+@media (max-width:560px){.stage .c-bar{justify-content:flex-end}}
 @keyframes stageFill{from{width:0}}
 @keyframes stageTick{from{opacity:0}}
 @media (max-width:560px){.stage .seg{white-space:normal}}
 @media (prefers-reduced-motion:reduce){.stage .bar i,.stage .bar b{animation:none}}
+
+/* status colour scale (scoped to .colors so it cannot touch other elements) */
+.colors{
+  --safe:#2fa05c; --safe-ink:#19753f; --warn:#e3960b; --warn-ink:#935700; --crit:#d8412f; --crit-ink:#b42c1c;
+  max-width:42rem;margin:0 auto;text-align:left}
+html.dark .colors{
+  --safe:#3dbe78; --safe-ink:#5cd491; --warn:#f0ae2e; --warn-ink:#f3bb55; --crit:#f2604e; --crit-ink:#ff8272}
+.colors [data-s="safe"]{--c:var(--safe);--t:var(--safe-ink)}
+.colors [data-s="warn"]{--c:var(--warn);--t:var(--warn-ink)}
+.colors [data-s="crit"]{--c:var(--crit);--t:var(--crit-ink)}
+.colors .scale{display:grid;grid-template-columns:50fr 30fr 20fr;gap:4px;margin-top:8px}
+.colors .zone i{display:block;height:14px;background:var(--c)}
+.colors .zone:first-child i{border-radius:7px 0 0 7px}
+.colors .zone:last-child i{border-radius:0 7px 7px 0}
+.colors .zone span{display:block;margin-top:10px;font-size:15px;line-height:1.35;color:var(--dim)}
+.colors .zone b{display:block;color:var(--t);font-weight:700}
+.colors .pace-note{margin-top:28px;color:var(--dim)}
 
 /* download cards */
 .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;max-width:60rem;margin:0 auto 48px}
@@ -285,6 +316,34 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   .toggle{animation:none}
 }
 @media (max-width:640px){.shots img:nth-child(2){margin-top:0}.btn{padding:14px 24px;font-size:16px}.steps::before{left:42px}}
+@media (max-width:560px){
+  .stage .strip{font-size:14px}
+  .stage .seg{white-space:nowrap}
+  .stage .bar{width:100%;height:9px;border-radius:5px}
+  .stage .bar i{border-radius:5px}
+
+  /* Row 1: Claudometer, Session label/%/time, then bar + limit + msgs left */
+  .stage .strip-row:first-child{
+    display:grid;grid-template-columns:1fr auto auto;
+    column-gap:10px;row-gap:8px;align-items:center;
+  }
+  .stage .strip-row:first-child > .seg:nth-child(1){grid-column:1/-1;grid-row:1}
+  .stage .seg-s{display:contents}               /* children join the row grid */
+  .stage .seg-s .lbl{grid-column:1;grid-row:2}
+  .stage .seg-s .pct{grid-column:2;grid-row:2}
+  .stage .seg-s .tm {grid-column:3;grid-row:2}
+  .stage .seg-s .bar{grid-column:1;grid-row:3}
+  .stage .strip-row:first-child > .seg:nth-child(3){grid-column:2;grid-row:3}
+  .stage .strip-row:first-child > .seg:nth-child(4){grid-column:3;grid-row:3}
+
+  /* Row 2: Weekly and Opus, label/%/time on top, bar below */
+  .stage .strip-row:last-child{display:flex;flex-direction:column;align-items:stretch;gap:14px}
+  .stage .seg-w{
+    display:grid;grid-template-columns:1fr auto auto;
+    column-gap:10px;row-gap:8px;align-items:center;width:100%;
+  }
+  .stage .seg-w .bar{grid-column:1/-1;grid-row:2}
+}
 </style>
 </head>
 <body>
@@ -317,30 +376,65 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="M21.17 8H12M3.95 6.06 8.54 14M10.88 21.94 15.46 14"/></svg>
       Works in Chrome, Edge, Brave, Firefox and Safari
     </div>
-
-    <div class="stage fade d5" role="img" aria-label="The Claudometer usage strip above the claude.ai message box: session at 42 percent, weekly at 63 percent, Opus weekly at 88 percent, about 14 messages left.">
-      <div class="strip" aria-hidden="true">
-        <div class="strip-row">
-          <span class="seg"><img src="img/icon.png" alt="" width="22" height="22"><span class="name">Claudometer</span></span>
-          <span class="seg" data-s="safe">Session
-            <span class="bar"><i style="--v:42;--d:.1s"></i><b style="--p:53"></b></span>
-            <span class="pct">42%</span><span>2h 23m (11:40 AM)</span></span>
-          <span class="seg">limit ~9:56 AM (39m)</span>
-          <span class="seg">≈ 14 msgs left</span>
-        </div>
-        <div class="strip-row">
-          <span class="seg" data-s="warn">Weekly
-            <span class="bar"><i style="--v:63;--d:.25s"></i><b style="--p:57"></b></span>
-            <span class="pct">63%</span><span>2d 23h</span></span>
-          <span class="seg" data-s="crit">Opus weekly
-            <span class="bar"><i style="--v:88;--d:.4s"></i></span>
-            <span class="pct">88%</span><span>2d 23h</span></span>
-        </div>
-      </div>
-      <div class="composer" aria-hidden="true">Reply to Claude...</div>
-    </div>
   </div>
 </header>
+
+<section class="block" id="colors">
+  <div class="wrap">
+    <div class="head reveal">
+      <h2>What the colors mean</h2>
+      <p>Every bar and popup card carries a status, so you can tell at a glance whether to keep going or slow down.</p>
+    </div>
+    <div class="colors reveal">
+        <div class="scale" role="list">
+          <div class="zone" data-s="safe" role="listitem"><i></i><span><b>Safe</b>under 50%</span></div>
+          <div class="zone" data-s="warn" role="listitem"><i></i><span><b>Warning</b>from 50%</span></div>
+          <div class="zone" data-s="crit" role="listitem"><i></i><span><b>Critical</b>from 80%</span></div>
+        </div>
+        <p class="pace-note">A small tick on each bar marks an even pace through the window. A flame appears when you are on course to reach the limit before it resets.</p>
+    </div>
+  </div>
+  <div class="stage fade d5" role="img" aria-label="The Claudometer usage strip above the claude.ai message box: session at 42 percent, weekly at 63 percent, Opus weekly at 88 percent, about 14 messages left.">
+    <div class="strip" aria-hidden="true">
+      <div class="strip-row">
+        <span class="seg"><img src="img/icon.png" alt="" width="22" height="22"><span class="name">Claudometer</span></span>
+
+        <span class="seg seg-s" data-s="safe"><span class="lbl">Session</span>
+          <span class="bar"><i style="--v:42;--d:.1s"></i><b style="--p:53"></b></span>
+          <span class="pct">42%</span><span class="tm">2h 23m (<span id="mockReset">11:40 AM</span>)</span></span>
+
+        <span class="seg">limit ~<span id="mockLimit">9:56 AM</span> (39m)</span>
+        <span class="seg">≈ 14 msgs left</span>
+      </div>
+      <div class="strip-row">
+        <span class="seg seg-w" data-s="warn"><span class="lbl">Weekly</span>
+          <span class="bar"><i style="--v:63;--d:.25s"></i><b style="--p:57"></b></span>
+          <span class="pct">63%</span><span class="tm">2d 23h</span></span>
+
+        <span class="seg seg-w" data-s="crit"><span class="lbl">Opus weekly</span>
+          <span class="bar"><i style="--v:88;--d:.4s"></i></span>
+          <span class="pct">88%</span><span class="tm">2d 23h</span></span>
+      </div>
+    </div>
+    <div class="composer" aria-hidden="true">
+      <div class="c-text">Reply to Claude...</div>
+      <div class="c-bar">
+        <span class="c-btn" title="Add files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="c-right">
+          <span class="c-mode"><span class="on">Manual</span><span>Auto</span></span>
+          <span class="c-model">
+            <svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" viewBox="0 0 512 509.64"><path fill="#D77655" d="M115.612 0h280.775C459.974 0 512 52.026 512 115.612v278.415c0 63.587-52.026 115.612-115.613 115.612H115.612C52.026 509.639 0 457.614 0 394.027V115.612C0 52.026 52.026 0 115.612 0z"/><path fill="#FCF2EE" fill-rule="nonzero" d="M142.27 316.619l73.655-41.326 1.238-3.589-1.238-1.996-3.589-.001-12.31-.759-42.084-1.138-36.498-1.516-35.361-1.896-8.897-1.895-8.34-10.995.859-5.484 7.482-5.03 10.717.935 23.683 1.617 35.537 2.452 25.782 1.517 38.193 3.968h6.064l.86-2.451-2.073-1.517-1.618-1.517-36.776-24.922-39.81-26.338-20.852-15.166-11.273-7.683-5.687-7.204-2.451-15.721 10.237-11.273 13.75.935 3.513.936 13.928 10.716 29.749 23.027 38.848 28.612 5.687 4.727 2.275-1.617.278-1.138-2.553-4.271-21.13-38.193-22.546-38.848-10.035-16.101-2.654-9.655c-.935-3.968-1.617-7.304-1.617-11.374l11.652-15.823 6.445-2.073 15.545 2.073 6.547 5.687 9.655 22.092 15.646 34.78 24.265 47.291 7.103 14.028 3.791 12.992 1.416 3.968 2.449-.001v-2.275l1.997-26.641 3.69-32.707 3.589-42.084 1.239-11.854 5.863-14.206 11.652-7.683 9.099 4.348 7.482 10.716-1.036 6.926-4.449 28.915-8.72 45.294-5.687 30.331h3.313l3.792-3.791 15.342-20.372 25.782-32.227 11.374-12.789 13.27-14.129 8.517-6.724 16.1-.001 11.854 17.617-5.307 18.199-16.581 21.029-13.75 17.819-19.716 26.54-12.309 21.231 1.138 1.694 2.932-.278 44.536-9.479 24.062-4.347 28.714-4.928 12.992 6.066 1.416 6.167-5.106 12.613-30.71 7.583-36.018 7.204-53.636 12.689-.657.48.758.935 24.164 2.275 10.337.556h25.301l47.114 3.514 12.309 8.139 7.381 9.959-1.238 7.583-18.957 9.655-25.579-6.066-59.702-14.205-20.474-5.106-2.83-.001v1.694l17.061 16.682 31.266 28.233 39.152 36.397 1.997 8.999-5.03 7.102-5.307-.758-34.401-25.883-13.27-11.651-30.053-25.302-1.996-.001v2.654l6.926 10.136 36.574 54.975 1.895 16.859-2.653 5.485-9.479 3.311-10.414-1.895-21.408-30.054-22.092-33.844-17.819-30.331-2.173 1.238-10.515 113.261-4.929 5.788-11.374 4.348-9.478-7.204-5.03-11.652 5.03-23.027 6.066-30.052 4.928-23.886 4.449-29.674 2.654-9.858-.177-.657-2.173.278-22.37 30.71-34.021 45.977-26.919 28.815-6.445 2.553-11.173-5.789 1.037-10.337 6.243-9.2 37.257-47.392 22.47-29.371 14.508-16.961-.101-2.451h-.859l-98.954 64.251-17.618 2.275-7.583-7.103.936-11.652 3.589-3.791 29.749-20.474-.101.102.024.101z"/></svg>
+            Sonnet 5.5
+            <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+          </span>
+          <span class="c-btn" title="Voice input"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+          <span class="c-send" title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+        </span>
+      </div>
+    </div>
+    <p class="c-note" aria-hidden="true">Claude is AI and can make mistakes</p>
+  </div>
+</section>
 
 <section class="block">
   <div class="wrap">
@@ -535,7 +629,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     var names = { chromium: 'Chrome, Edge and Brave', firefox: 'Firefox', safari: 'Safari' };
     document.getElementById('dlText').textContent = 'Download for ' + (info.family === 'chromium' ? info.name : names[fam]);
     document.getElementById('dlNote').textContent = info.mobile
-      ? 'Claudometer is a desktop extension. Open this page on a computer to install it.'
+      ? ''
       : (info.family === 'unknown' ? 'Could not tell which browser you use. Pick your build below.' : '');
     var box = document.getElementById('steps');
     var cards = box.querySelectorAll('.step');
@@ -572,7 +666,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     card.classList.add('mine');
     var tag = document.createElement('span');
     tag.className = 'dl-mine';
-    tag.textContent = 'Your browser';
+    tag.textContent = 'Current browser';
     card.querySelector('.dl-top').appendChild(tag);
     var btn = card.querySelector('.btn');
     btn.classList.remove('ghost');
@@ -593,6 +687,18 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       // Same version in the hero badge.
       document.getElementById('badge').lastChild.textContent = ' Latest release ' + v + '. Works in Chrome, Edge, Brave, Firefox and Safari';
     }).catch(function () {});
+})();
+</script>
+<script>
+/* hero mock: show reset and limit times from the visitor's own device clock */
+(function () {
+  try {
+    var fmt = function (mins) {
+      return new Date(Date.now() + mins * 60000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    };
+    document.getElementById('mockReset').textContent = fmt(2 * 60 + 23);
+    document.getElementById('mockLimit').textContent = fmt(39);
+  } catch (e) {}
 })();
 </script>
 </body>
