@@ -103,6 +103,14 @@ async function createMainEnv({ storage = {}, pathname = `/chat/${CONV}`, cookie 
 	});
 	env.document.cookie = cookie;
 
+	// What the page sends to the background worker. Tests set env.chrome.runtime.lastError to fake a failed delivery.
+	calls.messages = [];
+	env.chrome.runtime.id = 'test-extension';
+	env.chrome.runtime.sendMessage = (message, callback) => {
+		calls.messages.push({ at: clock.now, message });
+		if (callback) callback({ ok: true });
+	};
+
 	const CC = env.context.Claudometer;
 	CC.ui = { CounterUI: StubUI };
 	CC.tokens = tokens;

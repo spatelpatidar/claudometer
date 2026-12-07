@@ -204,6 +204,12 @@
 	const USAGE_WINDOW_KEYS = ['five_hour', 'seven_day'];
 	const USAGE_POLL_MS = 60 * 60 * 1000;
 	const USAGE_RETRY_MS = 60 * 1000;
+	// When this page last got usage from claude.ai (an answer from /usage or the limits of a reply).
+	// A restored snapshot does not count: it is exactly what may be out of date.
+	let lastUsageOkMs = 0;
+	const RETURN_REFRESH_GAP_MS = 30 * 1000; // back on the tab: re-read when the numbers are older than this
+	const RETURN_DEBOUNCE_MS = 1000;
+	const WAKE_RETRY_MS = 1500;
 
 	const ui = new CC.ui.CounterUI({
 		onUsageRefresh: async () => {
@@ -251,8 +257,10 @@
 			if (USAGE_WINDOW_KEYS.some((key) => usageState[key]?.expired)) nextUsageAttemptMs = now;
 		} else {
 			nextUsageAttemptMs = now + USAGE_POLL_MS;
+			lastUsageOkMs = now;
 		}
-		if (source !== 'cache') persistUsage();
+		// 'sync' came from the saved snapshot of another tab: writing it back would only bounce it between tabs.
+		if (source !== 'cache' && source !== 'sync') persistUsage();
 		ui.setUsage(usageState);
 	}
 
@@ -265,13 +273,17 @@
 
 	// Persist the last usage snapshot so the bars survive reloads (the /usage endpoint returns
 	// nothing on the free plan until the next reply brings the limits).
+	// `at` says when the numbers were saved, so another open tab can tell whether the snapshot is newer
+	// than what it shows (adoptNewerSnapshot). lastPersistedMs lets a tab ignore its own write.
+	let lastPersistedMs = 0;
 	async function persistUsage() {
 		try {
 			if (typeof chrome === 'undefined' || !chrome.storage?.local || !usageState) return;
 			const orgId = await getOrgId();
 			if (!orgId) return;
 			const orgIds = Array.from(new Set([orgId, ...knownOrgIds])).slice(0, 4);
-			chrome.storage.local.set({ claude_usage_state: { orgId, orgIds, usage: usageState } });
+			lastPersistedMs = Date.now();
+			chrome.storage.local.set({ claude_usage_state: { orgId, orgIds, usage: usageState, at: lastPersistedMs } });
 		} catch {
 			// ignore
 		}
@@ -286,6 +298,30 @@
 				resolve(null);
 			}
 		});
+	}
+
+	function entryMatchesOrg(entry, orgId) {
+		const aliases = Array.isArray(entry?.orgIds) ? entry.orgIds : [];
+		return !!entry && (entry.orgId === orgId || aliases.includes(orgId) || [...knownOrgIds].some((id) => id === entry.orgId || aliases.includes(id)));
+	}
+
+	// On the free plan /usage reports nothing, so a reply is the only source of new numbers, and a reply
+	// lands in one tab only. That tab saves the numbers; every other tab of the same account takes them
+	// over here when they are newer than what it knows (when the saved snapshot changes, and when the
+	// tab is returned to). A snapshot without a time (saved by an older version) is not taken.
+	async function adoptNewerSnapshot() {
+		const orgId = await getOrgId();
+		if (!orgId) return false;
+		const entry = await readStoredUsage();
+		const at = Number(entry?.at);
+		if (!entry?.usage || !Number.isFinite(at) || at === lastPersistedMs || at <= lastUsageOkMs) return false;
+		if (!entryMatchesOrg(entry, orgId)) return false;
+		const five = entry.usage.five_hour || null;
+		const seven = entry.usage.seven_day || null;
+		if (!five && !seven) return false;
+		applyUsageUpdate({ five_hour: five, seven_day: seven }, 'sync');
+		lastUsageOkMs = at;
+		return true;
 	}
 
 	const usageMissing = () => !usageState || USAGE_WINDOW_KEYS.some((key) => !usageState[key]);
@@ -305,9 +341,7 @@
 
 		const entry = await readStoredUsage();
 		const cached = entry?.usage;
-		const aliases = Array.isArray(entry?.orgIds) ? entry.orgIds : [];
-		const matches = !!entry && (entry.orgId === orgId || aliases.includes(orgId) || [...knownOrgIds].some((id) => id === entry.orgId || aliases.includes(id)));
-		if (!cached || !matches) return false;
+		if (!cached || !entryMatchesOrg(entry, orgId)) return false;
 		const fill = {};
 		for (const key of USAGE_WINDOW_KEYS) {
 			if ((!usageState || !usageState[key]) && cached[key]) fill[key] = cached[key];
@@ -351,6 +385,8 @@
 		}
 		usageFailures = 0;
 		nextUsageAttemptMs = Date.now() + USAGE_POLL_MS;
+		// Also for an answer without windows (free plan): it is a real answer, not worth asking again on every focus.
+		lastUsageOkMs = Date.now();
 
 		// Endpoint reachable but reports no windows (free plan): keep what we know, never wipe the saved snapshot.
 		const parsed = parseUsageFromUsageEndpoint(raw);
@@ -473,7 +509,9 @@
 	}
 	try {
 		chrome.storage?.onChanged?.addListener((changes, area) => {
-			if (area === 'local' && EXTRAS_KEYS.some((k) => k in changes)) loadExtras();
+			if (area !== 'local') return;
+			if (EXTRAS_KEYS.some((k) => k in changes)) loadExtras();
+			if ('claude_usage_state' in changes) adoptNewerSnapshot().catch(() => {});
 		});
 	} catch {}
 	loadExtras();
@@ -481,16 +519,49 @@
 	// Opening claude.ai, or coming back to an open claude.ai tab, wakes the background worker (Chrome
 	// stops it when idle): it re-checks its poll alarm (lost when the extension was disabled and
 	// enabled again) and refreshes the usage, throttled to once a minute.
-	function wakeWorker() {
+	// A worker that was still starting up can miss the first message ("Receiving end does not exist"),
+	// so a failed delivery is tried once more.
+	function wakeWorker(retry = true) {
 		try {
-			if (chrome.runtime?.id) chrome.runtime.sendMessage({ type: 'REFRESH', source: 'auto' }, () => void chrome.runtime.lastError);
+			if (!chrome.runtime?.id) return;
+			chrome.runtime.sendMessage({ type: 'REFRESH', source: 'auto' }, () => {
+				if (chrome.runtime.lastError && retry) setTimeout(() => wakeWorker(false), WAKE_RETRY_MS);
+			});
 		} catch {}
 	}
 	wakeWorker();
+
+	// Coming back to the tab is the moment the numbers are most likely out of date: the page timers
+	// were throttled while it was in the background, and usage may have moved elsewhere (another tab,
+	// the app, Claude Code). Switching to another window leaves the tab "visible", so visibilitychange
+	// alone is not enough: focus, a restore from the back/forward cache and a network that comes back
+	// count as well. The worker is woken, and this page reads /usage itself when its own numbers are
+	// older than RETURN_REFRESH_GAP_MS (the bars show this page's reading, not the worker's).
+	let lastReturnMs = 0;
+	function onTabReturn() {
+		if (document.hidden) return;
+		const now = Date.now();
+		// visibilitychange and focus usually arrive together.
+		if (now - lastReturnMs < RETURN_DEBOUNCE_MS) return;
+		lastReturnMs = now;
+		wakeWorker();
+		loadExtras();
+		// Numbers another tab saved while this one was in the background come first; then /usage is
+		// read if what the page shows is still older than the gap.
+		adoptNewerSnapshot()
+			.catch(() => false)
+			.then(() => {
+				if (Date.now() - lastUsageOkMs >= RETURN_REFRESH_GAP_MS) return refreshUsage();
+			})
+			.catch(() => {});
+	}
 	try {
-		document.addEventListener('visibilitychange', () => {
-			if (document.visibilityState === 'visible') wakeWorker();
+		document.addEventListener('visibilitychange', onTabReturn);
+		window.addEventListener('focus', onTabReturn);
+		window.addEventListener('pageshow', (event) => {
+			if (event?.persisted) onTabReturn();
 		});
+		window.addEventListener('online', onTabReturn);
 	} catch {}
 
 	function sleep(ms) {

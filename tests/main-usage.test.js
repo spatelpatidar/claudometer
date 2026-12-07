@@ -483,3 +483,200 @@ test('M99 an orphaned script (extension reloaded while the tab stayed open) does
 	await assert.doesNotReject(() => env.emit('cc:org_detected', { orgId: ORG }));
 	await env.clock.advance(MIN);
 });
+
+// ── Coming back to the tab ───────────────────────────────────────────────
+
+const wakes = (env) => env.calls.messages.filter((m) => m.message.type === 'REFRESH' && m.message.source === 'auto');
+
+test('M30 coming back to the tab wakes the worker and re-reads usage that is older than 30 seconds', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const wakesAtStart = wakes(env).length;
+	assert.equal(wakesAtStart, 1, 'opening the page wakes the worker');
+	const before = env.calls.usageRequests.length;
+
+	env.document.hidden = true;
+	await env.clock.advance(10 * MIN);
+	env.document.hidden = false;
+	env.fireDocument('visibilitychange');
+	await env.clock.flush();
+
+	assert.equal(wakes(env).length, wakesAtStart + 1);
+	assert.equal(env.calls.usageRequests.length, before + 1, 'the bars do not wait for the hourly refresh');
+});
+
+test('M30a switching windows does not hide the tab: focus does the same', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = env.calls.usageRequests.length;
+	await env.clock.advance(5 * MIN);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, 2);
+	assert.equal(env.calls.usageRequests.length, before + 1);
+});
+
+test('M30b the tab restored from the back/forward cache and a network that comes back count too', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = env.calls.usageRequests.length;
+
+	await env.clock.advance(5 * MIN);
+	env.fire('pageshow', { persisted: false }); // a normal load: nothing to do
+	await env.clock.flush();
+	assert.equal(env.calls.usageRequests.length, before);
+
+	env.fire('pageshow', { persisted: true });
+	await env.clock.flush();
+	assert.equal(env.calls.usageRequests.length, before + 1);
+
+	await env.clock.advance(5 * MIN);
+	env.fire('online');
+	await env.clock.flush();
+	assert.equal(env.calls.usageRequests.length, before + 2);
+});
+
+test('M30c fresh numbers are not read again, but the worker is still woken', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = env.calls.usageRequests.length;
+	await env.clock.advance(10 * 1000);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, 2);
+	assert.equal(env.calls.usageRequests.length, before, 'the last answer is 10 seconds old');
+});
+
+test('M30d numbers that came with a reply count as fresh', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.clock.advance(10 * MIN);
+	await env.emit('cc:message_limit', limitsEvent(env.clock.now, { fiveH: [0.4, 3600], sevenD: [0.2, 86400] }));
+	await env.clock.flush();
+	const before = env.calls.usageRequests.length;
+	await env.clock.advance(5 * 1000);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(env.calls.usageRequests.length, before);
+});
+
+test('M30e a hidden tab does nothing on focus', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = env.calls.usageRequests.length;
+	const wakesBefore = wakes(env).length;
+	env.document.hidden = true;
+	await env.clock.advance(5 * MIN);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, wakesBefore);
+	assert.equal(env.calls.usageRequests.length, before);
+});
+
+test('M30f visibilitychange and focus together make one wake-up and one request', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = env.calls.usageRequests.length;
+	await env.clock.advance(5 * MIN);
+	env.fireDocument('visibilitychange');
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, 2);
+	assert.equal(env.calls.usageRequests.length, before + 1);
+});
+
+test('M30g a wake-up the worker missed is sent once more', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = wakes(env).length;
+	env.chrome.runtime.lastError = { message: 'Could not establish connection. Receiving end does not exist.' };
+	await env.clock.advance(5 * MIN);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, before + 1);
+	await env.clock.advance(2000);
+	assert.equal(wakes(env).length, before + 2, 'one retry');
+	await env.clock.advance(10 * 1000);
+	assert.equal(wakes(env).length, before + 2, 'and no more');
+});
+
+test('M30h an orphaned page (extension reloaded) sends nothing', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	const before = wakes(env).length;
+	env.chrome.runtime.id = undefined;
+	await env.clock.advance(5 * MIN);
+	env.fire('focus');
+	await env.clock.flush();
+	assert.equal(wakes(env).length, before);
+});
+
+// ── Several tabs (free plan: a reply reaches one tab only) ───────────────
+
+const otherTab = (env, usage, at, orgId = ORG) => {
+	env.chrome.storage.local.set({ claude_usage_state: { orgId, orgIds: [orgId], usage, at } });
+};
+const tabSnapshot = (env, five, seven) => ({
+	five_hour: liveWindow(five, env.clock.now + HOUR),
+	seven_day: liveWindow(seven, env.clock.now + 24 * HOUR)
+});
+
+test('M31 a reply in another tab updates this tab, with no request', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.clock.advance(10 * MIN);
+	const requests = env.calls.usageRequests.length;
+
+	otherTab(env, tabSnapshot(env, 61, 24), env.clock.now);
+	await env.settle();
+	await env.clock.flush();
+
+	const u = env.lastUsage();
+	assert.equal(u.five_hour.utilization, 61);
+	assert.equal(u.seven_day.utilization, 24);
+	assert.equal(env.calls.usageRequests.length, requests);
+});
+
+test('M31a a snapshot that is not newer than this tab\'s own reading is ignored', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.emit('cc:message_limit', limitsEvent(env.clock.now, { fiveH: [0.5, 3600], sevenD: [0.3, 86400] }));
+	await env.clock.flush();
+	await env.settle();
+	const shown = env.calls.setUsage.length;
+
+	otherTab(env, tabSnapshot(env, 10, 5), env.clock.now - MIN);
+	await env.settle();
+	await env.clock.flush();
+
+	assert.equal(env.calls.setUsage.length, shown);
+	assert.equal(Math.round(env.lastUsage().five_hour.utilization), 50);
+});
+
+test('M31b a snapshot of another account or without a time is ignored', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.clock.advance(10 * MIN);
+	const shown = env.calls.setUsage.length;
+
+	otherTab(env, tabSnapshot(env, 80, 40), env.clock.now, 'aaaaaaaa-0000-4000-8000-000000000000');
+	await env.settle();
+	otherTab(env, tabSnapshot(env, 81, 41), undefined);
+	await env.settle();
+	await env.clock.flush();
+
+	assert.equal(env.calls.setUsage.length, shown);
+});
+
+test('M31c a tab does not take its own saved numbers back, and two tabs do not pass them to each other', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.emit('cc:message_limit', limitsEvent(env.clock.now, { fiveH: [0.2, 3600], sevenD: [0.1, 86400] }));
+	await env.clock.flush();
+	await env.settle();
+	await env.settle();
+	assert.equal(env.calls.setUsage.length, 1, 'one update for one reply');
+
+	const saved = env.stored('claude_usage_state');
+	assert.equal(typeof saved.at, 'number');
+});
+
+test('M31d returning to the tab takes numbers another tab saved while this one was away', async () => {
+	const env = await createMainEnv({ storage: orgStored, startMs: START, usage: emptyUsage });
+	await env.clock.advance(10 * MIN);
+	// written straight into storage, no change event reaches this tab
+	env.storageData.claude_usage_state = { orgId: ORG, orgIds: [ORG], usage: tabSnapshot(env, 72, 33), at: env.clock.now };
+
+	env.fire('focus');
+	await env.settle();
+	await env.clock.flush();
+
+	assert.equal(env.lastUsage().five_hour.utilization, 72);
+});

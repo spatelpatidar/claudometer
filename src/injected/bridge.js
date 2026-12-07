@@ -53,13 +53,16 @@
 		const response = await originalFetch.apply(window, args);
 
 		const contentType = response.headers.get('content-type') || '';
-		if (contentType.includes('event-stream')) {
+		const isTimeline = Boolean(url && url.includes(RPC_STREAM_TIMELINE));
+		if (contentType.includes('event-stream') && !isTimeline) {
 			handleEventStream(response);
 		}
 
-		// New interface: Connect stream carrying the same limit data in protobuf frames.
-		if (url && url.includes(RPC_STREAM_TIMELINE)) {
-			handleConnectStream(response);
+		// New interface: Connect stream carrying the same limit data in protobuf frames. Since
+		// 2026-12-05 it also comes as server-sent events, each one a base64 Connect frame.
+		if (isTimeline) {
+			if (contentType.includes('event-stream')) handleTimelineEvents(response);
+			else handleConnectStream(response);
 		}
 
 		// Catch conversation tree / messages fetches
@@ -448,6 +451,73 @@
 			if (isReplayedEvent(bytes)) return;
 			post('cc:message_limit', limits);
 			post('cc:turn_end', {});
+		}
+	}
+
+	// StreamTimeline as server-sent events (seen from 2026-12-05): every `data:` line holds one Connect
+	// frame, 5-byte header included, in base64. The first 8 base64 characters are the header: a
+	// compressed frame is the reply itself and an end frame carries nothing, so only a plain frame
+	// (flags 0) is decoded, and the reply is never decoded or read.
+	const MAX_EVENT_LINE_CHARS = Math.ceil((MAX_CONNECT_FRAME_BYTES + 5) / 3) * 4;
+
+	function base64ToBytes(text) {
+		let b64 = text.replace(/-/g, '+').replace(/_/g, '/');
+		while (b64.length % 4) b64 += '=';
+		const binary = atob(b64);
+		const bytes = new Uint8Array(binary.length);
+		for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+		return bytes;
+	}
+
+	function timelineEventLine(line, onFrame) {
+		if (!line.startsWith('data:')) return;
+		const data = line.slice(5).trim();
+		if (data.length < 8) return;
+		try {
+			const head = base64ToBytes(data.slice(0, 8));
+			if (head.length < 5 || head[0] !== 0x00) return;
+			const parser = createConnectParser(onFrame);
+			parser.push(base64ToBytes(data));
+		} catch {
+			// not base64 (a comment, a keep-alive): nothing to read
+		}
+	}
+
+	async function handleTimelineEvents(response) {
+		try {
+			const cloned = response.clone();
+			const reader = cloned.body?.getReader?.();
+			if (!reader) return;
+			const decoder = new TextDecoder();
+
+			let chain = Promise.resolve();
+			const onFrame = (flags, payload) => {
+				chain = chain.then(() => processConnectFrame(flags, payload)).catch(() => {});
+			};
+
+			let buffer = '';
+			let skipping = false; // inside a line too long to be a limits frame
+			while (true) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				buffer += decoder.decode(value, { stream: true });
+				const lines = buffer.split(/\r\n|\r|\n/);
+				buffer = lines.pop() || '';
+				for (const line of lines) {
+					if (skipping) {
+						skipping = false;
+						continue;
+					}
+					timelineEventLine(line, onFrame);
+				}
+				if (buffer.length > MAX_EVENT_LINE_CHARS) {
+					buffer = '';
+					skipping = true;
+				}
+			}
+			if (!skipping && buffer) timelineEventLine(buffer, onFrame);
+		} catch {
+			// Aborted or failed streams are normal (the page reopens them); never break claude.ai.
 		}
 	}
 

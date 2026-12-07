@@ -409,3 +409,68 @@ test('T15b conversation request: a real conversation is delivered and answered',
 	assert.equal(reply.ok, true);
 	assert.equal(env.events('cc:conversation').length, 1);
 });
+
+// ── StreamTimeline as server-sent events (claude.ai, from 2026-12-05) ────
+
+const SSE = { contentType: 'text/event-stream' };
+const sseLine = (buf, { prefix = 'data: ', eol = '\n\n', encode = (b) => b.toString('base64') } = {}) => Buffer.from(`${prefix}${encode(buf)}${eol}`);
+
+test('T20 limits frame sent as a base64 server-sent event is read like the binary one', async () => {
+	const { env } = await runStream([sseLine(frame('limits_5h_first'))], SSE);
+	assert.equal(limits(env).length, 1);
+	assert.deepEqual(limits(env)[0].windows, EXPECTED);
+	assert.equal(limits(env)[0].representativeClaim, fixtures.expected_limits.representativeClaim);
+	assert.equal(env.events('cc:turn_end').length, 1);
+});
+
+test('T20a odd framing of the events: CRLF, no space after data:, URL-safe base64 without padding, cut mid-line', async () => {
+	const urlSafe = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+	const whole = Buffer.concat([
+		Buffer.from(': keep-alive\n\nevent: message\n'),
+		sseLine(frame('limits_5h_first'), { prefix: 'data:', eol: '\r\n\r\n', encode: urlSafe })
+	]);
+	const { env } = await runStream(splitAt(whole, [7, 30, 41, 60]), SSE);
+	assert.equal(limits(env).length, 1);
+	assert.deepEqual(limits(env)[0].windows, EXPECTED);
+});
+
+test('T20b a compressed (reply) event is skipped unread and the limits event after it still arrives', async () => {
+	const reply = proto.connectFrame(1, zlib.gzipSync(Buffer.from('the reply text')));
+	const { env } = await runStream([sseLine(reply), sseLine(frame('keepalive')), sseLine(frame('limits_5h_first'))], SSE);
+	assert.equal(limits(env).length, 1);
+	assert.deepEqual(limits(env)[0].windows, EXPECTED);
+});
+
+test('T20c end frames, empty limits and garbage lines are ignored and nothing leaks', async () => {
+	const empty = proto.connectFrame(0, proto.limitsPayload({ windows: [] }));
+	const { env } = await runStream(
+		[sseLine(frame('end_cadence')), sseLine(empty), Buffer.from('data: ***not base64***\n\ndata:\n\ndata: AAAA\n\n'), sseLine(frame('limits_7d_first'))],
+		SSE
+	);
+	assert.equal(limits(env).length, 1);
+	assert.equal(env.events('cc:turn_end').length, 1);
+});
+
+test('T20d two turns on one stream: each limits event is delivered', async () => {
+	const changed = proto.connectFrame(0, proto.limitsPayload({ windows: [['7d', 1, 1791990000, 0.3], ['5h', 1, 1791749400, 0.8]] }));
+	const { env } = await runStream([sseLine(frame('limits_5h_first')), sseLine(changed)], SSE);
+	assert.equal(limits(env).length, 2);
+	assert.equal(limits(env).at(-1).windows['5h'].utilization, 0.8);
+});
+
+test('T20e the page still gets its own response untouched', async () => {
+	const body = sseLine(frame('limits_5h_first'));
+	const { returned, bytes } = await runStream([body], SSE);
+	assert.equal(returned.status, 200);
+	assert.deepEqual(bytes, body);
+});
+
+test('T20f a classic completion stream is still read as before', async () => {
+	const url = 'https://claude.ai/api/organizations/o/chat_conversations/c/completion';
+	const env = createBridgeEnv({
+		originalFetch: async () => streamResponse([Buffer.from(`event: message_limit\ndata: ${JSON.stringify(fixtures.old_sse_message_limit)}\n\n`)], SSE)
+	});
+	await readAll(await env.fetch(url, { method: 'POST' }));
+	await settle();
+	assert.deepEqual(limits(env), [fixtures.old_sse_message_limit.message_limit]);
+});
