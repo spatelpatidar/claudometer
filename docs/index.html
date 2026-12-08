@@ -157,6 +157,28 @@ h2::after{content:"";display:block;height:3px;border-radius:3px;margin:10px auto
 .shots img:hover{transform:translateY(-12px) scale(1.04) rotate(-1deg);box-shadow:0 32px 64px rgba(var(--coral-rgb),.25),0 12px 24px rgba(0,0,0,.12)}
 .shots img:nth-child(2):hover{transform:translateY(-12px) scale(1.04) rotate(1deg)}
 
+
+/* popup section: sized to fit one screen so its heading is still visible when the next section stacks over it */
+section.block.fit{padding:72px 24px 56px;--fit-chrome:360px}
+section.block.fit .head{margin-bottom:36px}
+.shots{flex-wrap:nowrap}
+.shots img{width:auto;height:auto;max-width:min(300px,46%);max-height:max(220px,calc(100vh - var(--fit-chrome)));max-height:max(220px,calc(100svh - var(--fit-chrome)))}
+
+/* install: the heading stays pinned while the cards below stack under it */
+.head.pin{position:sticky;top:0;margin-bottom:40px;padding:18px 0 22px}
+.pinzone{margin-bottom:32px}
+#addrBox{position:relative}
+.notes{display:flow-root}
+/* one stack: 3 download cards + 3 steps */
+.istack{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;max-width:60rem;margin:0 auto}
+.istack>.dl-card{flex:1 1 260px}
+.dl-card .dl-top{min-height:0}
+.istack>.step{flex:0 0 100%;max-width:48rem;margin-inline:auto}
+/* no blur in these two sections; stacked cards are opaque so the ones underneath do not show through */
+.grid>.card,.istack>.card{-webkit-backdrop-filter:none;backdrop-filter:none;background-image:linear-gradient(var(--glass),var(--glass));background-color:var(--bg1)}
+.istack .btn.ghost{-webkit-backdrop-filter:none;backdrop-filter:none}
+.head.pin p{font-size:16px}
+
 /* install */
 .steps{max-width:48rem;margin:0 auto;display:grid;gap:16px;position:relative}
 .steps::before{content:"";position:absolute;left:46px;top:40px;bottom:40px;width:2px;background:linear-gradient(180deg,rgba(var(--coral-rgb),.5),rgba(var(--coral-rgb),.05));transform-origin:top;transform:scaleY(0);transition:transform 1.4s var(--ease) .3s}
@@ -315,7 +337,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   .orb,.progress{display:none}
   .toggle{animation:none}
 }
-@media (max-width:640px){.shots img:nth-child(2){margin-top:0}.btn{padding:14px 24px;font-size:16px}.steps::before{left:42px}}
+@media (max-width:640px){section.block.fit{padding:64px 16px 40px;--fit-chrome:330px}.shots{gap:14px}.head.pin{padding:12px 52px 14px;margin-bottom:28px}.head.pin h2{font-size:24px;margin-bottom:6px}.head.pin h2::after{margin-top:6px}.head.pin p{font-size:14px;line-height:1.4}.shots img:nth-child(2){margin-top:0}.btn{padding:14px 24px;font-size:16px}.steps::before{left:42px}}
 @media (max-width:560px){
   .stage .strip{font-size:14px}
   .stage .seg{white-space:nowrap}
@@ -438,7 +460,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 
 <section class="block">
   <div class="wrap">
-    <div class="head reveal">
+    <div class="head reveal pin">
       <h2>Everything you need to stay informed</h2>
       <p>Built for people who use Claude all day and do not want to be cut off in the middle of a task.</p>
     </div>
@@ -460,7 +482,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   </div>
 </section>
 
-<section class="block">
+<section class="block fit" id="popup">
   <div class="wrap">
     <div class="head reveal"><h2>A look at the popup</h2><p>Light or dark, it follows your system.</p></div>
     <div class="shots reveal">
@@ -470,10 +492,11 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   </div>
 </section>
 
-<section class="block" id="installation">
+<section class="block" id="downloads">
   <div class="wrap">
-    <div class="head reveal"><h2>Install in a minute</h2><p>No store account needed. Download, unzip and load it in your browser.</p></div>
-    <div class="dl-grid reveal-group" id="dlList">
+    <div class="pinzone">
+    <div class="head reveal pin"><h2>Download for every platform</h2><p>One page, three builds. We pick the one that fits your browser, and the others are right here.</p></div>
+    <div class="istack reveal-group" id="dlList">
       <div class="card dl-card reveal" data-build="chromium">
         <div class="dl-top"><div class="ico"><svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M21 8.5h-9M3.9 6.5l4.6 8M10.9 21l4.6-8"/></svg></div></div>
         <h3>Chrome, Edge and Brave</h3>
@@ -496,10 +519,19 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
         <a class="btn ghost" href="claudometer-safari.zip" download><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>Download</a>
       </div>
     </div>
-    <div class="steps reveal-group" id="steps">
+    </div>
+  </div>
+</section>
+
+<section class="block" id="installation">
+  <div class="wrap">
+    <div class="pinzone">
+    <div class="head reveal pin"><h2>Install in a minute</h2><p>Three steps, no store account needed. Unzip it, switch on developer mode and load the folder.</p></div>
+    <div class="istack reveal-group" id="steps">
       <div class="card step reveal"><div class="num">1</div><div><h3>Download and unzip</h3><p>Use the Download button above, then unzip the file into a folder you will keep. The browser reads the extension from that folder.</p></div></div>
       <div class="card step reveal"><div class="num">2</div><div><h3>Open the extensions page</h3><p>Go to the address below (<code>edge://extensions</code> in Edge) and turn on <strong>Developer mode</strong>.</p></div></div>
       <div class="card step reveal"><div class="num">3</div><div><h3>Load unpacked</h3><p>Click <strong>Load unpacked</strong> and pick the unzipped folder, the one with <code>manifest.json</code>. Open claude.ai and the bar shows above the chat box.</p></div></div>
+    </div>
     </div>
     <div class="terminal reveal" id="addrBox">
       <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span style="margin-left:12px">Address bar</span></div>
@@ -510,9 +542,11 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
         </button>
       </div>
     </div>
-    <p class="alt center reveal" id="others"></p>
-    <p class="alt center reveal">To update, unzip the new version over the old folder and press reload on the extension card. Releases are also on
-      <a href="https://github.com/spatelpatidar/claudometer/releases">GitHub Releases</a>.</p>
+    <div class="notes" id="installNotes">
+      <p class="alt center reveal" id="others"></p>
+      <p class="alt center reveal">To update, unzip the new version over the old folder and press reload on the extension card. Releases are also on
+        <a href="https://github.com/spatelpatidar/claudometer/releases">GitHub Releases</a>.</p>
+    </div>
   </div>
 </section>
 
@@ -527,6 +561,9 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 </footer>
 
 <script src="browser.js"></script>
+<script src="lenis.min.js"></script>
+<script src="scroll-animations.js" defer></script>
+<script src="interactive-demo.js" defer></script>
 <script>
 (function () {
   var root = document.documentElement;
@@ -586,7 +623,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 
   /* ---------- scroll reveal with stagger ---------- */
   var els = document.querySelectorAll('.reveal');
-  document.querySelectorAll('.grid, .steps, .dl-grid').forEach(function (group) {
+  document.querySelectorAll('.grid, .istack').forEach(function (group) {
     group.querySelectorAll('.reveal').forEach(function (el, i) { el.style.animationDelay = (i * 0.12) + 's'; });
   });
   if (!('IntersectionObserver' in window) || reduce) {
@@ -645,7 +682,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     var others = Object.keys(B.BUILDS).filter(function (k) { return k !== fam; }).map(function (k) {
       return '<a href="' + B.BUILDS[k].file + '" download>' + B.BUILDS[k].label + '</a>';
     });
-    document.getElementById('others').innerHTML = 'Also available for ' + others.join(' and ') + '.';
+    var oth = document.getElementById('others'); if (oth) oth.innerHTML = 'Also available for ' + others.join(' and ') + '.';
     }
     // Brave looks like Chrome in the user agent. navigator.brave exists only in Brave,
     // and isBrave() is its official async check, so run once now and again when it answers.
