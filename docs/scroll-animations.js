@@ -106,7 +106,8 @@
     root.classList.remove('stackx');
     // clear our own `top` too: the cards are position:relative in the page's CSS, so a
     // leftover top would shift them and skew the measurement
-    stacks.forEach(function (g) { g.box.classList.remove('stack'); g.box.style.minHeight = ''; g.after.style.marginTop = ''; if (footer) footer.style.minHeight = ''; g.items.forEach(function (el) { el.style.scale = ''; el.style.top = ''; }); });
+    stacks.forEach(function (g) { g.box.classList.remove('stack'); g.box.style.minHeight = ''; g.after.style.marginTop = ''; if (footer) footer.style.minHeight = ''; g.items.forEach(function (el) { el.style.scale = ''; el.style.top = ''; el.style.marginTop = ''; el.style.marginBottom = ''; }); });
+    if (stepsEl) { stepsEl.style.marginTop = ''; var h0 = headOf(stepsEl); if (h0) h0.style.marginBottom = ''; }
     secs.forEach(function (el) { el.style.scale = ''; el.style.top = ''; });
 
     stacks.forEach(function (g) {
@@ -150,6 +151,28 @@
       g.box.style.minHeight = (g.natural + g.extra + dwell) + 'px';
       g.after.style.marginTop = (-g.cover) + 'px';
       g.per = g.rows.length > 1 ? Math.min(0.05, 0.15 / (g.rows.length - 1)) : 0;
+    });
+
+    // Install steps: a sticky box is pushed up once its bottom margin edge meets the bottom of its
+    // container. Left alone, every card would stop with the same bottom edge, so card 3 would slide up
+    // over cards 1 and 2 (and over the heading). Give the cards and the heading bottom margins that all
+    // end on the same line, so they leave the screen together and keep their offsets. Matching negative
+    // top margins keep the layout where it was.
+    stacks.forEach(function (g) {
+      if (g.box !== stepsEl) return;
+      var end = 0, prev = 0;
+      g.rows.forEach(function (row, r) { end = Math.max(end, g.base + r * g.off + row.h); });
+      g.rows.forEach(function (row, r) {
+        var mb = end - (g.base + r * g.off + row.h);
+        row.els.forEach(function (el) { el.style.marginTop = (-prev) + 'px'; el.style.marginBottom = mb + 'px'; });
+        prev = mb;
+      });
+      if (g.head) {
+        var was = parseFloat(getComputedStyle(g.head).marginBottom) || 0;
+        var hm = Math.max(was, end - g.head.offsetHeight);
+        g.head.style.marginBottom = hm + 'px';
+        g.box.style.marginTop = (was - hm) + 'px';
+      }
     });
 
     // heights and margins above changed where the rows sit: read the row tops again
@@ -236,7 +259,7 @@
     } else {
       z.style.visibility = '';
       z.style.webkitMaskImage = z.style.maskImage =
-        'linear-gradient(to bottom,#000 ' + (cut - 8).toFixed(1) + 'px,transparent ' + (cut + 40).toFixed(1) + 'px)';   // fades just under the edge, so content sitting right above it stays crisp
+        'linear-gradient(to bottom,#000 ' + (cut - 40).toFixed(1) + 'px,transparent ' + cut.toFixed(1) + 'px)';   // fully faded at the edge, so nothing shows inside the block that covers it
     }
   }
 
