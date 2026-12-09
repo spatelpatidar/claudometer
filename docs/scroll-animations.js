@@ -82,7 +82,7 @@
     // feature grid: flex-wrap gives the same columns as auto-fit/minmax(300px,1fr)
     // (3 / 2 / 1 per row) and, unlike grid, lets cards stay sticky across rows
     '.grid.stack,.istack.stack{display:flex;flex-wrap:wrap;align-content:flex-start}' +
-    '.grid.stack>.card{flex:1 0 300px}' +
+    '.grid.stack>.card{flex:1 0 min(300px,100%)}' +
     // install: download cards and steps share one stack (its flex layout is in the page CSS)
     '.grid.stack>.card,.istack.stack>.card,.istack.stack>.terminal{position:sticky;transform-origin:50% 0}';
   document.head.appendChild(style);
