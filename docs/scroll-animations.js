@@ -113,6 +113,8 @@
     stacks.forEach(function (g) {
       g.base = small ? 72 : 96; g.off = small ? 12 : 18;
       if (g.head) g.base = Math.ceil(g.head.offsetHeight) + (small ? 10 : 14);   // start below the pinned heading
+      // desktop: the download cards stop in the middle of the screen, never higher than the heading allows
+      if (g.box === dlEl && innerWidth >= 1024) g.base = Math.max(g.base, Math.round((vh - g.box.offsetHeight) / 2));
       g.gap = parseFloat(getComputedStyle(g.box).rowGap) || 16;
       g.rows = [];
       g.items.forEach(function (el) {
@@ -272,7 +274,14 @@
   function request() { if (!raf) raf = requestAnimationFrame(update); }
 
   addEventListener('scroll', request, { passive: true });
-  addEventListener('resize', measure);
+  // phones: showing / hiding the address bar fires `resize` mid-scroll. Re-measuring the whole page then
+  // makes scrolling stutter, so on touch screens ignore small height-only changes
+  var lastW = innerWidth, touch = matchMedia('(pointer: coarse)').matches;
+  addEventListener('resize', function () {
+    if (touch && innerWidth === lastW && Math.abs(innerHeight - vh) < 160) return;
+    lastW = innerWidth;
+    measure();
+  });
   addEventListener('load', measure);
   if ('ResizeObserver' in window) {
     var ro = new ResizeObserver(measure);
