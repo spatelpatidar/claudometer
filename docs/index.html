@@ -127,7 +127,7 @@ h2::after{content:"";display:block;height:3px;border-radius:3px;margin:10px auto
 .head p{color:var(--dim);font-size:18px;max-width:42rem;margin:0 auto}
 
 /* glass cards */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:24px}
 .card{position:relative;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-line);
   border-radius:24px;padding:32px;box-shadow:0 4px 24px rgba(0,0,0,.04);transition:transform .4s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease)}
 .card:hover{transform:translateY(-8px);border-color:rgba(var(--coral-rgb),.3);box-shadow:0 20px 40px rgba(var(--coral-rgb),.12),0 8px 16px rgba(0,0,0,.04)}
@@ -365,6 +365,89 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     column-gap:10px;row-gap:8px;align-items:center;width:100%;
   }
   .stage .seg-w .bar{grid-column:1/-1;grid-row:2}
+}
+/* phones: kept last so these win over the desktop sizes above */
+@media (max-width:640px){
+  .toggle{top:10px;right:10px;width:40px;height:40px;border-radius:12px}
+  .hero{padding:56px 16px}
+  .app-icon{margin-bottom:32px}
+  .app-icon img{width:112px;height:112px}
+  h1{font-size:clamp(32px,10.5vw,44px);margin-bottom:16px}
+  .tag{font-size:16px;margin-bottom:28px}
+  .cta{gap:12px;margin-bottom:24px}
+  .badge{font-size:13px;text-align:left}
+  .badge svg{flex:none}
+
+  /* one side gutter, not section + wrap */
+  section.block{padding:64px 16px}
+  section.block .wrap{padding:0}
+  h2{font-size:clamp(22px,7vw,28px);line-height:1.25}
+  .head{margin-bottom:36px}
+  .head p{font-size:16px}
+
+  /* short pinned headings leave room for the stacked cards */
+  .head.pin{padding:10px 36px 12px;margin-bottom:20px}
+  .head.pin h2{font-size:clamp(19px,5.8vw,24px)}
+  .head.pin p{font-size:13px}
+
+  .card{padding:20px;border-radius:18px}
+  .card p{font-size:15px;line-height:1.5}
+  .card h3{font-size:18px;margin-bottom:8px}
+  .ico{width:44px;height:44px;border-radius:12px;margin-bottom:14px}
+  .ico svg{width:22px;height:22px}
+  .dl-top .ico{margin-bottom:12px}
+  .dl-sub{margin-bottom:10px}
+  .dl-meta{padding-top:12px;margin-bottom:14px}
+  .step{gap:14px;padding:18px 16px}
+  .step:hover{transform:none}
+  .num{width:30px;height:30px;font-size:14px}
+  .step h3{font-size:17px}
+  .step p{font-size:15px}
+  code{overflow-wrap:anywhere}
+
+  .terminal .row{gap:8px;padding:14px;font-size:clamp(13px,4.2vw,17px)}
+  .terminal .row code{min-width:0}
+  .terminal button{flex:none}
+  footer{padding:48px 16px}
+}
+/* phones: shrink the whole demo box. `html .stage` also wins over the styles interactive-demo.js adds.
+   .c-text stays 16px, because iPhones zoom the page when a smaller text field is focused. */
+@media (max-width:560px){
+  html .stage{margin-top:32px;padding:12px;border-radius:16px}
+  html .stage .strip{gap:10px;padding:0 2px 12px;font-size:12px}
+  html .stage .seg img{width:18px;height:18px}
+  html .stage .bar{height:6px}
+  html .stage .strip-row:first-child{row-gap:6px}
+  html .stage .strip-row:last-child{gap:10px}
+  html .stage .seg-w{row-gap:6px}
+  html .stage .composer{min-height:0;gap:14px;padding:12px 8px 8px;border-radius:16px;font-size:16px}
+  html .stage .c-text{padding:0 4px}
+  html .stage .c-bar{flex-wrap:nowrap;justify-content:space-between;gap:4px}
+  html .stage .c-right{flex-wrap:nowrap;gap:4px;min-width:0}
+  html .stage .c-btn,html .stage .c-send{flex:none;width:28px;height:28px;border-radius:8px}
+  html .stage .composer svg{width:15px;height:15px}
+  html .stage .c-mode{flex:none;font-size:11px}
+  html .stage .c-mode span{padding:3px 7px}
+  html .stage .c-model{gap:3px;font-size:11px;white-space:nowrap}
+  html .stage .composer .c-model .spark,html .stage .c-model>svg:first-child{width:13px;height:13px}
+  html .stage .composer .c-model .chev{width:11px;height:11px}
+  html .stage .c-note{margin-top:8px;font-size:11px}
+  html .stage .c-chips{gap:6px;margin-bottom:-6px}
+  html .stage .c-chip{font-size:11px}
+  html .stage .c-menu,html .stage .c-ask{font-size:13px}
+  html .stage .c-menu{min-width:180px}
+  html .stage .c-opt{gap:10px;padding:7px 8px}
+}
+/* narrow phones: limit and messages-left get their own lines */
+@media (max-width:420px){
+  html .stage .strip-row:first-child > .seg{gap:4px}
+  html .stage .seg-s .bar{grid-column:1/-1}
+  html .stage .strip-row:first-child > .seg:nth-child(3){grid-column:1/-1;grid-row:4;justify-self:start}
+  html .stage .strip-row:first-child > .seg:nth-child(4){grid-column:1/-1;grid-row:4;justify-self:end}
+}
+/* very small phones: drop the decorative icons so the controls stay on one row */
+@media (max-width:359px){
+  html .stage .c-btn[title="Voice input"],html .stage .c-model>svg:first-child{display:none}
 }
 </style>
 </head>
