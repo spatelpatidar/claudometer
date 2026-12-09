@@ -330,6 +330,9 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
 .shots.in img:nth-child(1){animation:left .9s var(--ease) .1s forwards}
 .shots.in img:nth-child(2){animation:right .9s var(--ease) .25s forwards}
 .head.reveal.in{animation:up .8s var(--ease) forwards}
+/* revealed after being scrolled fully past (see the sweep in the inline script): show at once */
+.reveal.in.skip{animation:none;opacity:1}
+.shots.in.skip img:nth-child(n){animation:none;opacity:1}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none !important;transition-duration:.01ms !important}
@@ -709,21 +712,61 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
   document.querySelectorAll('.grid, .istack').forEach(function (group) {
     group.querySelectorAll('.reveal').forEach(function (el, i) { el.style.animationDelay = (i * 0.12) + 's'; });
   });
+  var stepsEl = document.getElementById('steps');
   if (!('IntersectionObserver' in window) || reduce) {
     els.forEach(function (e) { e.style.opacity = 1; e.classList.add('in'); });
+    if (stepsEl) stepsEl.classList.add('in');
   } else {
+    var waiting = Array.prototype.slice.call(els);   // not revealed yet
+    if (stepsEl) waiting.push(stepsEl);
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
       });
     }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-    els.forEach(function (e) { io.observe(e); });
-    var stepsEl = document.getElementById('steps');
-    if (stepsEl) {
-      new IntersectionObserver(function (en, o) {
-        if (en[0].isIntersecting) { stepsEl.classList.add('in'); o.disconnect(); }
-      }, { threshold: 0.2 }).observe(stepsEl);
-    }
+    waiting.forEach(function (e) { io.observe(e); });
+
+    // The observer only reports an element while it overlaps the screen at the moment it samples.
+    // A fast fling (or a jump, or a reload part-way down the page) can carry an element past the
+    // screen between two samples. It is then never reported and stays at opacity:0 for good, so the
+    // section is blank when you scroll back to it. This sweep is the safety net: anything whose top
+    // has reached the bottom of the screen, or that is already above it, gets revealed. Elements
+    // that were scrolled fully past appear at once (`skip`) instead of animating off-screen.
+    var sweepAt = 0, sweepTimer = 0, sweepFrame = 0;
+    var sweep = function () {
+      sweepAt = performance.now();
+      var limit = innerHeight - 50;
+      for (var i = waiting.length - 1; i >= 0; i--) {
+        var el = waiting[i];
+        if (el.classList.contains('in')) { waiting.splice(i, 1); continue; }
+        var r = el.getBoundingClientRect();
+        if (r.top < limit) {
+          if (r.bottom <= 0) el.classList.add('skip');
+          el.classList.add('in');
+          io.unobserve(el);
+          waiting.splice(i, 1);
+        }
+      }
+      if (!waiting.length) {
+        removeEventListener('scroll', onScrollSweep);
+        removeEventListener('resize', sweep);
+        removeEventListener('pageshow', sweep);
+        removeEventListener('load', sweep);
+      }
+    };
+    var onScrollSweep = function () {
+      if (!sweepFrame) sweepFrame = requestAnimationFrame(function () {
+        sweepFrame = 0;
+        if (performance.now() - sweepAt >= 80) sweep();   // at most every ~80 ms while scrolling
+      });
+      clearTimeout(sweepTimer);
+      sweepTimer = setTimeout(sweep, 150);                // and once more when scrolling stops
+    };
+    addEventListener('scroll', onScrollSweep, { passive: true });
+    addEventListener('resize', sweep);
+    addEventListener('pageshow', sweep);                  // back/forward cache restores
+    addEventListener('load', sweep);                      // browser restored a scroll position
+    sweep();
   }
 
   /* ---------- scroll progress bar ---------- */
