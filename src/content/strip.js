@@ -122,33 +122,60 @@
 		return node;
 	}
 
+	// Layout is driven by the strip's own width (container queries on the host), not the window's,
+	// so it follows claude.ai's chat column when the window is resized, the sidebar opens or the
+	// device is rotated. No script runs on resize.
+	//
+	//   row 1   [logo + name]                                        [token bar · count · cache timer]
+	//   row 2   [session ======]   [weekly ======]   [paid model cap ======]   (equal columns)
+	//
+	// The same two rows are used on desktop, tablet and phone; only the number of columns in row 2
+	// changes. The reset time in brackets, e.g. "1h 43m (12:20 PM)", is shown at every width: when a
+	// bar is too tight it wraps onto a second line instead of hiding.
+	//   narrow  (<= 400px) icon-only logo, session / weekly / model bars stacked full width
+	//   tiny    (<= 280px) the token count gets a row of its own
 	const STYLE = `
-		:host { all: initial; display: block; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+		:host { all: initial; display: block; container-type: inline-size; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 		.bar {
 			--green: #22c55e; --amber: #f59e0b; --red: #ef4444; --brand: #D67A57;
 			--text: #d6d3cd; --dim: #8f8b84; --track: rgba(255,255,255,0.10);
-			display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+			display: grid; align-items: center; column-gap: 16px; row-gap: 6px;
+			grid-template-columns: minmax(0, 1fr) auto;
+			grid-template-areas: "brand tail" "usage usage";
+			box-sizing: border-box; width: 100%; min-width: 0;
 			padding: 0 6px 6px; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
 			color: var(--text);
 		}
 		.bar.light { --text: #3d3a35; --dim: #7a766f; --track: rgba(0,0,0,0.09); }
 		.bar.stale > * { opacity: 0.6; }
-		.seg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+		/* Session, weekly and the model cap share the row in equal columns, so the bars use the width. */
+		.usage { grid-area: usage; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 6px 16px; align-items: start; min-width: 0; }
+		.usage > .note { grid-column: 1 / -1; white-space: normal; }
+		.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; white-space: nowrap; }
 		.label, .reset, .note { color: var(--dim); }
-		.track { position: relative; width: 56px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+		.track { position: relative; flex: 1 1 48px; min-width: 32px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
 		.fill { display: block; height: 100%; border-radius: 2px; }
 		.tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
-		.pct { font-weight: 600; font-variant-numeric: tabular-nums; }
-		.brand { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--dim); border-radius: 4px; }
+		.pct { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+		.reset { white-space: normal; }
+		.brand { grid-area: brand; justify-self: start; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--dim); border-radius: 4px; }
 		.brand svg { display: block; width: 16px; height: 16px; flex: none; }
 		.brand:hover .brand-name { color: var(--text); }
-		.bar.tight .clock { display: none; }
-		/* The token count and cache timer, when the page has no title to put them under. */
-		::slotted([slot="tail"]) { margin-left: auto; }
-		.bar.notail ::slotted([slot="tail"]) { display: none; }
 		.brand:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-		@media (max-width: 900px) { .brand-name { display: none; } }
-		@media (max-width: 520px) { .reset { display: none; } }
+		/* The token count and cache timer. They wrap inside their own cell and never overlap. */
+		::slotted([slot="tail"]) { grid-area: tail; justify-self: end; min-width: 0; max-width: 100%; text-align: right; }
+
+		/* Narrow (phones, small tablet windows): icon-only logo, bars stacked full width. */
+		@container (max-width: 400px) {
+			.brand-name { display: none; }
+			.usage { grid-template-columns: 1fr; }
+		}
+
+		/* Tiny: the token count gets a row of its own, under the logo. */
+		@container (max-width: 280px) {
+			.bar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "tail" "usage"; }
+			::slotted([slot="tail"]) { justify-self: start; text-align: left; }
+		}
 	`;
 
 	class UsageStrip {
@@ -168,9 +195,14 @@
 			this.missingSince = 0;
 			this.missingTimer = null;
 			this.scheduled = false;
-			this.noticeSeen = null;
+			this.noticeSeen = new Set();
 			this.noticeResize =
 				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._clearNotice()) : null;
+			// The chat box or its surroundings changed size (window resized, phone turned, sidebar opened).
+			this.layoutResize =
+				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._clearNotice()) : null;
+			this._watched = null;
+			this._onWindowResize = () => this._clearNotice();
 			this.observer = null;
 			this.ticker = null;
 		}
@@ -188,6 +220,8 @@
 			this.observer.observe(document.documentElement, { childList: true, subtree: true });
 			// Countdowns tick without new data.
 			this.ticker = setInterval(() => (this._alive() ? this.render() : this.retire()), 30 * 1000);
+			// Where claude.ai puts its own text moves with the screen size, without any change to the page.
+			if (typeof addEventListener === 'function') addEventListener('resize', this._onWindowResize);
 			this._ensureMounted();
 		}
 
@@ -218,6 +252,9 @@
 			clearInterval(this.ticker);
 			clearTimeout(this.missingTimer);
 			this.noticeResize?.disconnect();
+			this.layoutResize?.disconnect();
+			this._watched = null;
+			if (typeof removeEventListener === 'function') removeEventListener('resize', this._onWindowResize);
 			this._unmount();
 		}
 
@@ -280,11 +317,29 @@
 			if (Date.now() - this.missingSince >= MISSING_GRACE_MS) this._setMounted(false);
 		}
 
+		// A notice that claude.ai puts in the page flow right above the chat box (not inside it) stays
+		// between the strip and the text field: the strip goes before the first of them.
+		_isNotice(node) {
+			return Boolean(node?.matches?.(NOTICE) || node?.querySelector?.(NOTICE));
+		}
+
+		_insertionPoint(target) {
+			let ref = target;
+			for (;;) {
+				let prev = ref.previousElementSibling;
+				if (prev === this.host) prev = prev.previousElementSibling;
+				if (!prev || !this._isNotice(prev)) return ref;
+				ref = prev;
+			}
+		}
+
 		_mountBefore(target) {
 			this._ensureHost();
-			const moved = this.host.nextElementSibling !== target || this.host.parentElement !== target.parentElement;
-			if (moved) target.parentElement.insertBefore(this.host, target);
+			const ref = this._insertionPoint(target);
+			const moved = this.host.nextElementSibling !== ref || this.host.parentElement !== ref.parentElement;
+			if (moved) ref.parentElement.insertBefore(this.host, ref);
 			this.anchored = target;
+			this._watchLayout();
 			if (moved || this.mounted !== true) {
 				// After the move: the background comes from the new surroundings.
 				this.render();
@@ -299,19 +354,69 @@
 			this._clearNotice();
 		}
 
-		// Near a limit claude.ai shows a notice that hangs from the top of the chat box and grows
-		// upward, right over the strip. While it is there the strip clears it with a bottom margin.
-		_clearNotice() {
-			const notice = this.anchored?.isConnected ? this.anchored.querySelector(NOTICE) : null;
-			if (notice !== this.noticeSeen) {
-				if (this.noticeSeen) this.noticeResize?.unobserve(this.noticeSeen);
-				if (notice) this.noticeResize?.observe(notice);
-				this.noticeSeen = notice;
+		// Text that claude.ai puts over the strip's place, just above the text field, grows or sits
+		// there without being part of the page flow: the usage-limit notice, and on some phone layouts
+		// "Claude is AI and can make mistakes." too. The order on the page is strip, then that text,
+		// then the text field, so while it is there the strip lifts itself clear of it with a bottom
+		// margin. The text is found by where it is, so a new kind of message needs no new selector.
+		_overhang() {
+			const box = this.anchored;
+			const out = { nodes: [], lift: 0 };
+			if (!box?.isConnected) return out;
+			const top = box.getBoundingClientRect().top;
+			const hostH = this.host?.getBoundingClientRect?.().height || 24;
+			const take = (node, r) => {
+				out.nodes.push(node);
+				out.lift = Math.max(out.lift, Math.ceil(Math.max(r.height, top - r.top)));
+			};
+			const hasText = (node) => !node.hidden && Boolean(node.textContent?.trim());
+			// "Above the box" means its middle is above the box's top edge, so text that dips a few
+			// pixels into the box's border or padding still counts.
+			const above = (r) => (r.top + r.bottom) / 2 <= top;
+
+			// Inside the chat box but drawn above it.
+			const known = new Set(box.querySelectorAll(NOTICE));
+			for (const node of new Set([...known, ...box.children])) {
+				if (node === this.host || node.hidden || (!known.has(node) && !hasText(node))) continue;
+				const r = node.getBoundingClientRect();
+				if (r.height > 0 && above(r)) take(node, r);
 			}
+
+			// Next to the chat box, drawn over the strip's place. Things placed in the flow between the
+			// strip and the chat box push the strip up by themselves and are left alone.
+			const between = new Set();
+			for (let n = this.host?.nextElementSibling; n && n !== box; n = n.nextElementSibling) between.add(n);
+			const floating = (node) => ['absolute', 'fixed'].includes(getComputedStyle(node).position);
+			for (const sib of box.parentElement?.children || []) {
+				if (sib === this.host || sib === box) continue;
+				for (const node of [sib, ...sib.children]) {
+					if (node === this.host || !hasText(node)) continue;
+					if (between.has(sib) && !floating(node) && !floating(sib)) continue;
+					const r = node.getBoundingClientRect();
+					// small, just above the box, and reaching into the strip's band
+					if (r.height <= 0 || r.height > 160 || !above(r) || r.top >= top - 1) continue;
+					if (r.bottom > top - hostH + 1) take(node, r);
+				}
+			}
+			return out;
+		}
+
+		_watchLayout() {
+			if (!this.layoutResize || !this.anchored) return;
+			const parent = this.anchored.parentElement;
+			if (this._watched?.box === this.anchored && this._watched?.parent === parent) return;
+			this.layoutResize.disconnect();
+			this.layoutResize.observe(this.anchored);
+			if (parent) this.layoutResize.observe(parent);
+			this._watched = { box: this.anchored, parent };
+		}
+
+		_clearNotice() {
+			const { nodes, lift } = this._overhang();
+			for (const node of this.noticeSeen) if (!nodes.includes(node)) this.noticeResize?.unobserve(node);
+			for (const node of nodes) if (!this.noticeSeen.has(node)) this.noticeResize?.observe(node);
+			this.noticeSeen = new Set(nodes);
 			if (!this.host) return;
-			const r = notice && !notice.hidden ? notice.getBoundingClientRect() : null;
-			const lift =
-				r && r.height > 0 && r.bottom <= this.anchored.getBoundingClientRect().top + 2 ? Math.ceil(r.height) : 0;
 			const want = lift ? `${lift}px` : '';
 			if (this.host.style.marginBottom !== want) this.host.style.marginBottom = want;
 		}
@@ -464,6 +569,9 @@
 			bar.setAttribute('role', 'status');
 			bar.setAttribute('aria-label', msg('barAria'));
 			bar.append(this._brand());
+			// Everything that is not the brand or the token count lives in one cell, so the grid
+			// can place it as a whole.
+			const usage = el('div', 'usage');
 
 			if (session || weekly) {
 				// A spent weekly limit blocks every chat until it resets: it goes first, with the clock
@@ -481,45 +589,27 @@
 				}
 				if (weekly) {
 					const seg = this._segment(msg('sparkWeekly'), weekly, {
-						withClock: spent,
+						// the weekly reset time is always shown too, so nobody has to hover for it
+						withClock: true,
 						pace: evenPace(weekly, WEEKLY_SPAN_MS)
 					});
 					if (spent) segs.unshift(seg);
 					else segs.push(seg);
 				}
-				bar.append(...segs);
-				if (stale) bar.append(el('span', 'note', msg('barStale')));
+				usage.append(...segs);
+				if (stale) usage.append(el('span', 'note', msg('barStale')));
 				// Replies on the Free plan carry no per-model caps.
 				const cap = x.usage?.source !== 'stream' ? this._tightestCap(weekly) : null;
-				if (cap) [...bar.querySelectorAll('.seg')].pop().after(this._segment(cap.label, cap.b));
+				if (cap) [...usage.querySelectorAll('.seg')].pop().after(this._segment(cap.label, cap.b));
 			} else {
-				bar.append(el('span', 'note', free ? msg('barFreeWaiting') : msg('barNotLoaded')));
+				usage.append(el('span', 'note', free ? msg('barFreeWaiting') : msg('barNotLoaded')));
 			}
+			bar.append(usage);
 
 			const tail = el('slot');
 			tail.name = 'tail';
 			bar.append(tail);
 			this.root.replaceChildren(el('style', null, STYLE), bar);
-			this._fitClocks(bar);
-		}
-
-		// A second line pushes claude.ai's chat up, so the clocks in brackets go first.
-		_fitClocks(bar) {
-			const tail = [...(this.host?.querySelectorAll(':scope > [slot="tail"]') || [])];
-			if (!bar.querySelector('.clock') && tail.length === 0) return;
-			const oneLine = () => {
-				const tops = [...bar.children, ...tail]
-					.map((n) => n.getBoundingClientRect())
-					.filter((r) => r.width > 0)
-					.map((r) => r.top);
-				return tops.every((top) => top < tops[0] + 8);
-			};
-			if (oneLine()) return;
-			bar.classList.add('tight');
-			if (oneLine()) return;
-			bar.classList.remove('tight');
-			// Still two lines: the token count gives way, the usage bars stay.
-			if (tail.length) bar.classList.add('notail');
 		}
 	}
 

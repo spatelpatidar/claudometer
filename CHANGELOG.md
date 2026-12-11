@@ -1,6 +1,20 @@
 # Changelog
 
 All notable changes to the Claudometer extension will be documented in this file.
+
+## [2.4.3] - 2026-12-20
+
+### Fixed
+- The usage strip above the chat box overlapped on tablet and phone widths: the session and weekly bars ran into the token count and cache timer. The strip is now a CSS grid that reacts to its own width (container queries), so it re-flows live when the window is resized, the sidebar opens or the device is rotated. At every width, desktop, tablet and phone alike, it has two rows: the Claudometer logo and name on the left with the token bar, token count and cache timer on the right, and under them the session, weekly and (on paid plans) model cap bars in equal columns that use the full width. At 400px and below the name is dropped and the bars stack full width.
+- The token count and cache timer can now wrap onto two lines inside the strip instead of being hidden, and the old script that hid them (it only ran when data changed, never on resize) is gone.
+- Order above the text field is now always: usage strip, then any text claude.ai shows (such as the usage-limit notice), then the text field. A notice placed in the page flow above the chat box keeps the strip above it, and any text hanging over the top of the chat box, not only the known notice, lifts the strip clear instead of covering it.
+- The token count and cache timer could end up under the chat title instead of at the right end of the strip, when the strip appeared before the counter had content or was off the page for a moment while claude.ai redrew the chat box. The counter now always joins the strip, and moves back into it on the next tick if it was left elsewhere.
+- The reset time in brackets, such as `1h 43m (12:20 PM)`, is now shown at every width and on both bars, so you no longer have to hover the bar or open the extension popup to see when the 5 hour session or the weekly window resets. Where a bar is tight, it wraps onto a second line instead of hiding.
+- On phone layouts claude.ai can float "Claude is AI and can make mistakes." (or another message) over the place where the strip sits, which made the bars and the text overlap. Text floating just above the chat box is now found by where it is, not by a selector, and the strip lifts above it. This is re-checked when the window is resized or the phone is turned, because that text moves by CSS without any change to the page.
+- The token bar next to the token count now looks like the session and weekly bars: the same soft track and rounded ends, no outline, and a solid fill that is green below 50% of the context, amber from 50%, and red from 80%. It follows light and dark mode, and still disappears when the context is full.
+- The interactive demo on the website (`docs/index.html`, `docs/interactive-demo.js`) now mimics the new strip. Row one has the logo and name on the left and the token count, its colored token bar and the "cached for" timer on the right. Row two has session, weekly and Opus weekly in equal columns with their reset times. The layout follows the width of the demo box, so it reflows on desktop, tablet and phone without overlapping. In the demo, every message adds tokens (more with tools and files), the token bar turns amber from 50% and red from 80% of the context, and the cache timer restarts at 5:00 and counts down.
+- The fallback usage row (used when the strip cannot mount) stacks session and weekly on screens up to 520px wide.
+
 ## [2.4.2] - 2026-12-08
  
 ### Fixed

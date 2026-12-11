@@ -244,6 +244,8 @@
 				bar.style.setProperty('--cc-fill-warn', fillWarn ?? fillColor);
 				bar.style.setProperty('--cc-marker', markerColor);
 			};
+			const isDark = document.documentElement.dataset?.mode === 'dark';
+			this.lengthBar?.style.setProperty('--cc-track', isDark ? CC.COLORS.BAR_TRACK_DARK : CC.COLORS.BAR_TRACK_LIGHT);
 
 			applyBarChrome(this.lengthBar, { fillWarn: fillColor });
 			applyBarChrome(this.sessionBar, { fillWarn: CC.COLORS.RED_WARNING });
@@ -288,8 +290,19 @@
 		_onStripMount(mounted) {
 			this._stripMounted = mounted;
 			this._syncLegacyLine();
-			if (mounted && this.headerPlacement !== 'strip' && this.headerContainer?.firstChild) this._mountHeaderInStrip();
+			// Move the counter in even when it has nothing to show yet: it fills in later, in place.
+			if (mounted && this.headerPlacement !== 'strip') this._mountHeaderInStrip();
 			else if (!mounted && this.headerPlacement === 'strip') this.attachHeader();
+		}
+
+		/**
+		 * While the strip is up the counter belongs in it. If it ended up elsewhere (the strip was off
+		 * the page for a moment while claude.ai redrew the chat box, and the counter was placed under
+		 * the title meanwhile), bring it back. Checked on every tick, so it never stays in the wrong place.
+		 */
+		_syncHeaderToStrip() {
+			if (this._stripMounted !== true || this.headerPlacement === 'strip' || !this.headerContainer) return;
+			this._mountHeaderInStrip();
 		}
 
 		_observeTheme() {
@@ -891,6 +904,8 @@
 				const fill = document.createElement('div');
 				fill.className = 'cc-bar__fill';
 				fill.style.width = `${pct}%`;
+				// Same colors as the usage bars: green below 50%, amber from 50%, red from 80%.
+				fill.style.background = pct < 50 ? CC.COLORS.BAR_GREEN : pct < 80 ? CC.COLORS.BAR_AMBER : CC.COLORS.BAR_RED;
 				bar.appendChild(fill);
 				this.refreshProgressChrome();
 
@@ -933,7 +948,9 @@
 			if (!hasTokens) return;
 
 			if (hasCache) {
-				const gap = this.lengthBar ? '\u00A0\u00A0' : '\u00A0';
+				// A regular space after the non-breaking one lets the cache timer drop to its own line
+				// when the strip is narrow, instead of running into the usage bars.
+				const gap = this.lengthBar ? '\u00A0 ' : ' ';
 				this.headerDisplay.replaceChildren(
 					this.lengthGroup,
 					document.createTextNode(gap),
@@ -1164,6 +1181,7 @@
 		}
 
 		tick() {
+			this._syncHeaderToStrip();
 			this._ensureHeaderVisible();
 			this._checkTitlePlacement();
 			this._ticks += 1;
