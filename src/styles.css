@@ -8,6 +8,23 @@
 	white-space: nowrap;
 }
 
+/* In the usage strip the token count and cache timer share the row with the bars. Each part stays
+   in one piece, but the two may stack when the strip is narrow. */
+#claudometer-usage-strip > .cc-header {
+	margin-top: 0;
+	min-width: 0;
+	max-width: 100%;
+}
+
+#claudometer-usage-strip > .cc-header .cc-headerItem {
+	white-space: normal;
+}
+
+#claudometer-usage-strip > .cc-header .cc-headerItem > span {
+	display: inline-block;
+	white-space: nowrap;
+}
+
 /* Usage row: session + weekly */
 .cc-usageRow {
 	position: relative;
@@ -35,6 +52,23 @@
 
 .cc-usageGroup--weekly {
 	justify-content: flex-end;
+}
+
+/* Fallback usage row on narrow screens: session and weekly stack instead of squeezing the bars. */
+@media (max-width: 520px) {
+	.cc-usageRow {
+		flex-wrap: wrap;
+	}
+
+	.cc-usageGroup,
+	.cc-usageGroup--weekly {
+		flex: 1 1 100%;
+		justify-content: flex-start;
+	}
+
+	.cc-usageGroup--weekly {
+		flex-direction: row-reverse;
+	}
 }
 
 .cc-usageText {
@@ -90,14 +124,24 @@
 }
 
 .cc-bar--mini {
+	/* Looks like the session and weekly bars: a soft track, no outline, a solid colored fill. */
 	width: 60px;
-	height: 7px;
+	height: 4px;
 	--cc-radius: 2px;
+	--cc-track: rgba(255, 255, 255, 0.10);
+	border: 0;
+	background: var(--cc-track);
+	overflow: hidden;
+}
+
+.cc-bar--mini .cc-bar__fill {
+	border-radius: 0;
 }
 
 .cc-bar--usage {
 	height: 10px;
 	flex: 1;
+	min-width: 32px;
 }
 
 /* Tooltips */

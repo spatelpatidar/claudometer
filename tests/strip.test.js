@@ -43,7 +43,7 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 		Element: dom.FakeNode,
 		document: dom.doc,
 		MutationObserver: dom.MutationObserver,
-		getComputedStyle: (node) => ({ backgroundColor: node === dom.doc.body ? bodyBg : 'rgba(0, 0, 0, 0)' }),
+		getComputedStyle: (node) => ({ backgroundColor: node === dom.doc.body ? bodyBg : 'rgba(0, 0, 0, 0)', position: node.cssPosition || '' }),
 		innerHeight: 800,
 		chrome,
 		Date: clock.Date,
@@ -306,6 +306,139 @@ test('S21 a notice that claude.ai hangs over the chat box lifts the strip clear 
 	env.strip._clearNotice();
 	assert.equal(env.host().style.marginBottom, '40px');
 	notice.remove();
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '');
+});
+
+test('S21a a notice that sits in the page flow above the chat box stays between the strip and the text field', () => {
+	const env = createStripEnv();
+	const notice = env.doc.createElement('div');
+	notice.setAttribute('data-alert-band-wrapper', '');
+	env.composer.footer.insertBefore(notice, env.composer.fieldset);
+	env.strip.start();
+	env.strip.setUsage({ session: win(95, HOUR), weekly: win(40, DAY) });
+	assert.deepEqual(env.composer.footer.children, [env.host(), notice, env.composer.fieldset]);
+	// A later render keeps that order, and the strip is not duplicated.
+	env.strip.setUsage({ session: win(96, HOUR), weekly: win(41, DAY) });
+	assert.deepEqual(env.composer.footer.children, [env.host(), notice, env.composer.fieldset]);
+	assert.equal(env.doc.querySelectorAll('#claudometer-usage-strip').length, 1);
+});
+
+test('S21b any text claude.ai hangs above the chat box lifts the strip, not only the known notice', () => {
+	const env = started({}, { session: win(50, HOUR), weekly: win(40, DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	const hint = env.doc.createElement('div');
+	hint.textContent = 'Some new claude.ai message';
+	hint.box = { top: 470, bottom: 500, height: 30, width: 300 };
+	const tall = env.doc.createElement('div');
+	tall.textContent = 'Another one';
+	tall.box = { top: 440, bottom: 500, height: 60, width: 300 };
+	env.composer.fieldset.append(hint, tall);
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '60px', 'clears the tallest');
+	tall.remove();
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '30px');
+	hint.remove();
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '');
+});
+
+test('S21c text inside the chat box, or an empty element above it, does not move the strip', () => {
+	const env = started({}, { session: win(50, HOUR), weekly: win(40, DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	env.composer.input.textContent = 'Reply to Claude';
+	env.composer.input.box = { top: 510, bottom: 550, height: 40, width: 280 };
+	const empty = env.doc.createElement('div');
+	empty.box = { top: 470, bottom: 500, height: 30, width: 300 };
+	env.composer.fieldset.append(empty);
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '');
+});
+
+test('S23 the layout follows the strip width with a grid and container queries, and no script', () => {
+	// the same two rows at every width: logo and token counter, then the bars
+	assert.match(SOURCE, /grid-template-areas: "brand tail" "usage usage"/);
+	assert.equal(/@container \(max-width: (9|10)\d\dpx\)/.test(SOURCE), false);
+	assert.match(SOURCE, /container-type: inline-size/);
+	assert.match(SOURCE, /display: grid/);
+	assert.match(SOURCE, /grid-template-areas/);
+	for (const w of [400, 280]) assert.match(SOURCE, new RegExp(`@container \\(max-width: ${w}px\\)`));
+	assert.equal(/_fitClocks|notail|ResizeObserver\(\(\) => this\._fit/.test(SOURCE), false);
+});
+
+test('S23a the reset time in brackets is never hidden by a width rule', () => {
+	assert.equal(/\.clock\s*\{\s*display:\s*none/.test(SOURCE), false);
+	const env = started({}, { session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
+	const clocks = env.bar().querySelectorAll('.clock');
+	assert.equal(clocks.length, 2, 'session and weekly each show the time they reset');
+	assert.match(clocks[0].textContent, /\(.+\)/);
+});
+
+test('S24 session, weekly and caps share one .usage cell next to the brand and the tail slot', () => {
+	const env = started({}, { session: win(42, 2 * HOUR), weekly: win(63, 3 * DAY) });
+	const kids = env.bar().children.map((c) => c.className || c.tagName);
+	assert.deepEqual(kids.slice(0, 2), ['brand', 'usage']);
+	assert.equal(env.bar().children[1].querySelectorAll('.seg').length, 2);
+	assert.equal(env.bar().children[2].name, 'tail');
+	const empty = started({}, { session: null, weekly: null });
+	assert.equal(empty.bar().children[1].className, 'usage');
+	assert.match(empty.bar().children[1].textContent, /.+/);
+});
+
+test('S21d phone layout: "Claude is AI and can make mistakes." floats over the strip, so the strip lifts above it', () => {
+	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	const disclaimer = env.doc.createElement('div');
+	disclaimer.textContent = 'Claude is AI and can make mistakes. Please double-check responses.';
+	disclaimer.cssPosition = 'absolute';
+	disclaimer.box = { top: 480, bottom: 500, height: 20, width: 300 };
+	env.composer.footer.append(disclaimer);
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '20px');
+	// the strip stays above that text, which stays above the text field
+	assert.ok(env.composer.footer.children.indexOf(env.host()) < env.composer.footer.children.indexOf(env.composer.fieldset));
+	// it moves with the screen: wider screen, the text goes back below the field
+	disclaimer.box = { top: 570, bottom: 590, height: 20, width: 300 };
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '');
+});
+
+test('S21e the same text in a nested floating wrapper is found too', () => {
+	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	const wrap = env.doc.createElement('div');
+	wrap.box = { top: 478, bottom: 500, height: 22, width: 300 };
+	const text = env.doc.createElement('div');
+	text.textContent = 'Claude is AI and can make mistakes.';
+	text.box = { top: 480, bottom: 498, height: 18, width: 300 };
+	wrap.append(text);
+	wrap.textContent = 'Claude is AI and can make mistakes.';
+	env.composer.footer.append(wrap);
+	env.strip._clearNotice();
+	assert.equal(env.host().style.marginBottom, '22px');
+});
+
+test('S21f things that merely sit in the flow, or are large, never lift the strip', () => {
+	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	env.host().box = { top: 460, bottom: 480, height: 20, width: 300 };
+	// in the page flow right above the strip (the end of the conversation)
+	const before = env.doc.createElement('div');
+	before.textContent = 'last message';
+	before.box = { top: 440, bottom: 460, height: 20, width: 300 };
+	env.composer.footer.insertBefore(before, env.host());
+	// in the flow between the strip and the text field: it already pushes the strip up
+	const between = env.doc.createElement('div');
+	between.textContent = 'in flow';
+	between.box = { top: 480, bottom: 500, height: 20, width: 300 };
+	env.composer.footer.insertBefore(between, env.composer.fieldset);
+	// a big container that happens to end at the text field
+	const big = env.doc.createElement('div');
+	big.textContent = 'the whole conversation';
+	big.cssPosition = 'absolute';
+	big.box = { top: 100, bottom: 498, height: 398, width: 300 };
+	env.composer.footer.append(big);
 	env.strip._clearNotice();
 	assert.equal(env.host().style.marginBottom, '');
 });

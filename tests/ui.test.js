@@ -89,6 +89,42 @@ test('U07 with the usual header anchor the header goes next to it', () => {
 	assert.equal(env.ui.headerContainer.textContent.replace(/[ \s]+/g, ' '), '~24 tokens cached for 4:32');
 });
 
+test('U07a the token bar looks like the usage bars: green under 50%, amber from 50%, red from 80%', () => {
+	const env = createUiEnv();
+	env.dom.buildHeader();
+	env.dom.buildComposer();
+	env.ui.attach();
+	const COLORS = { green: '#22c55e', amber: '#f59e0b', red: '#ef4444' };
+	const fillOf = (tokens) => {
+		env.ui.setConversationMetrics({ totalTokens: tokens, cachedUntil: null });
+		const fill = env.ui.lengthBar.children[0];
+		return { color: fill.style.background, width: fill.style.width };
+	};
+	assert.deepEqual(fillOf(20000), { color: COLORS.green, width: '10%' });
+	assert.equal(fillOf(99999).color, COLORS.green, 'just under half is still green');
+	assert.equal(fillOf(100000).color, COLORS.amber, 'half way turns amber');
+	assert.equal(fillOf(159999).color, COLORS.amber, 'just under 80% is still amber');
+	assert.equal(fillOf(160000).color, COLORS.red, '80% turns red');
+	assert.equal(fillOf(198000).color, COLORS.red);
+	// full: the bar is hidden altogether, as before
+	env.ui.setConversationMetrics({ totalTokens: 200000, cachedUntil: null });
+	assert.equal(env.ui.lengthBar, null);
+});
+
+test('U07b the token bar track follows the light and dark mode like the usage bars', () => {
+	const env = createUiEnv();
+	env.dom.buildHeader();
+	env.dom.buildComposer();
+	env.ui.attach();
+	env.ui.setConversationMetrics({ totalTokens: 50000, cachedUntil: null });
+	env.document.documentElement.dataset = { mode: 'dark' };
+	env.ui.refreshProgressChrome();
+	assert.equal(env.ui.lengthBar.style['--cc-track'], 'rgba(255, 255, 255, 0.10)');
+	env.document.documentElement.dataset = { mode: 'light' };
+	env.ui.refreshProgressChrome();
+	assert.equal(env.ui.lengthBar.style['--cc-track'], 'rgba(0, 0, 0, 0.09)');
+});
+
 test('U08 no header anchor in the page (new layout): the header sits above the usage bars', () => {
 	const env = createUiEnv();
 	env.dom.buildComposer();
@@ -631,6 +667,46 @@ test('U46 strip up: the counter is at the right end of the strip, not above the 
 	assert.equal(env.ui.headerContainer.getAttribute('slot'), 'tail');
 	assert.notEqual(env.ui.usageLine.previousElementSibling, env.ui.headerContainer);
 	assert.ok(strip.renders() >= 1, 'the strip is redrawn so it can fit the counter');
+});
+
+test('U46b the strip mounts before the counter has anything to show: it is still placed in the strip', () => {
+	const { env } = setup(null);
+	const emptyBefore = !env.ui.headerContainer.firstChild;
+	const strip = addFakeStrip(env);
+	assert.ok(emptyBefore !== undefined);
+	assert.equal(env.ui.headerPlacement, 'strip');
+	assert.ok(env.ui.headerContainer.parentElement === strip.host);
+});
+
+test('U46c the counter was put under the title while the strip was off the page: it returns to the strip', () => {
+	const { env } = setup();
+	const host = env.document.createElement('div');
+	let renders = 0;
+	env.ui._strip = { host, render: () => { renders += 1; } };
+	// the strip is up as far as the page knows, but its host is not attached right now
+	env.ui._stripMounted = true;
+	const { title } = env.dom.buildHeader();
+	env.ui.attachHeader();
+	assert.equal(env.ui.headerPlacement, 'anchor');
+	assert.equal(title.nextElementSibling, env.ui.headerContainer);
+	// the strip comes back without announcing it again
+	env.document.body.appendChild(host);
+	env.ui.tick();
+	assert.equal(env.ui.headerPlacement, 'strip');
+	assert.equal(env.ui.headerContainer.parentElement, host);
+	assert.equal(env.ui.headerContainer.getAttribute('slot'), 'tail');
+	assert.ok(renders >= 1);
+});
+
+test('U46d a strip that is gone for good does not pull the counter back', () => {
+	const { env } = setup();
+	addFakeStrip(env);
+	const { title } = env.dom.buildHeader();
+	env.ui._onStripMount(false);
+	env.ui.tick();
+	env.ui.tick();
+	assert.equal(env.ui.headerPlacement, 'anchor');
+	assert.equal(title.nextElementSibling, env.ui.headerContainer);
 });
 
 test('U47 strip up: a title bar or a renamed title does not pull the counter out of the strip', async () => {

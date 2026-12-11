@@ -9,6 +9,9 @@
  *   - type a message and press Send (or Enter): session, weekly and Opus-weekly
  *     usage go up, the bars change colour at 50% / 80%, and the limit forecast and
  *     "msgs left" update. Tools and attachments make a message cost more.
+ *   - the token counter at the top right grows with every message. Its small bar
+ *     is green under 50% of the context, amber from 50% and red from 80%, like the
+ *     usage bars, and the "cached for" timer restarts at 5:00 and counts down.
  *
  * State lives only in memory. Nothing is written to localStorage, cookies or the
  * network, and attached files are never read or uploaded (only the file name is
@@ -33,6 +36,12 @@
   var segS     = stage.querySelector('.seg-s');
   var weekly   = stage.querySelectorAll('.seg-w');
   var limitNode = document.getElementById('mockLimit');
+  /* token counter + cache timer (top right of the strip); optional, the rest works without them */
+  var tkEl      = document.getElementById('mockTokens');
+  var tokBar    = document.getElementById('mockTokBar');
+  var cacheWrap = document.getElementById('mockCacheWrap');
+  var cacheEl   = document.getElementById('mockCache');
+  var hasTokens = !!(tkEl && tokBar && cacheWrap && cacheEl);
   if (!composer || !txt || !modeEl || !modelEl || !sendEl || btns.length < 2 || !segS || weekly.length < 2 || !limitNode) return;
   var plusEl = btns[0], micEl = btns[1];
   var segW = weekly[0], segO = weekly[1];
@@ -41,13 +50,16 @@
 
   /* ---------- demo numbers (not real limits) ---------- */
   var MODELS = [
-    { name: 'Opus 5.5',   hint: 'Most capable', s: 9,   w: 1.2, o: 1.5 },   // session %, weekly %, Opus-weekly % per message
-    { name: 'Sonnet 5.5', hint: 'Balanced',     s: 4,   w: 0.6, o: 0 },
-    { name: 'Haiku 5.5',  hint: 'Fastest',      s: 1.5, w: 0.2, o: 0 }
+    { name: 'Opus 5.5',   hint: 'Most capable', s: 9,   w: 1.2, o: 1.5, t: 14000 },   // session %, weekly %, Opus-weekly %, tokens per message
+    { name: 'Sonnet 5.5', hint: 'Balanced',     s: 4,   w: 0.6, o: 0,   t: 9000 },
+    { name: 'Haiku 5.5',  hint: 'Fastest',      s: 1.5, w: 0.2, o: 0,   t: 5000 }
   ];
   var EXTRA = { search: 2, think: 3, file: 1.5 };             // extra session % per message
-  var START = { s: 42, w: 63, o: 88 };                        // same numbers as the static mock
-  var st = { s: START.s, w: START.w, o: START.o, model: 1, auto: false, search: false, think: false, files: [], pending: false };
+  var EXTRA_TOKENS = { search: 15000, think: 25000, file: 30000 };   // extra tokens per message
+  var CONTEXT = 200000;                                       // the context window the token bar is measured against
+  var CACHE_TTL = 300;                                        // seconds the prompt cache stays warm after a message
+  var START = { s: 42, w: 63, o: 88, tokens: 21328, cache: 222 };    // same numbers as the static mock
+  var st = { s: START.s, w: START.w, o: START.o, tokens: START.tokens, cache: START.cache, model: 1, auto: false, search: false, think: false, files: [], pending: false };
 
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var status = function (p) { p = Math.round(p); return p >= 80 ? 'crit' : p >= 50 ? 'warn' : 'safe'; };
@@ -56,6 +68,8 @@
     catch (e) { return ''; }
   };
   var extras = function () { return (st.search ? EXTRA.search : 0) + (st.think ? EXTRA.think : 0) + st.files.length * EXTRA.file; };
+  var extraTokens = function () { return (st.search ? EXTRA_TOKENS.search : 0) + (st.think ? EXTRA_TOKENS.think : 0) + st.files.length * EXTRA_TOKENS.file; };
+  var mmss = function (sec) { return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); };
 
   /* ---------- styles (interaction affordances only) ---------- */
   var css = document.createElement('style');
@@ -114,7 +128,7 @@
 
   /* ---------- accessibility: it is a working control now, not a picture ---------- */
   stage.setAttribute('role', 'group');
-  stage.setAttribute('aria-label', 'Interactive demo of the Claudometer usage strip. Add tools with the plus button, choose Manual or Auto permissions and a model, then send a message to see the bars fill. It resets when you reload the page.');
+  stage.setAttribute('aria-label', 'Interactive demo of the Claudometer usage strip. Add tools with the plus button, choose Manual or Auto permissions and a model, then send a message to see the usage bars, the token counter and the cache timer change. It resets when you reload the page.');
   var strip = stage.querySelector('.strip'); strip && strip.removeAttribute('aria-hidden');
   composer.removeAttribute('aria-hidden');
   micEl.setAttribute('aria-hidden', 'true');                  // the mic stays decorative
@@ -368,11 +382,14 @@
     st.s = clamp(st.s + m.s + x, 0, 100);
     st.w = clamp(st.w + m.w + x * 0.1, 0, 100);
     if (m.o) st.o = clamp(st.o + m.o, 0, 100);
+    st.tokens = clamp(st.tokens + m.t + extraTokens() + txt.textContent.trim().length * 3, 0, CONTEXT);
+    st.cache = CACHE_TTL;                                     // a new message warms the cache again
     txt.innerHTML = ''; txt.classList.remove('has');
     st.files = []; renderChips();                             // attachments are used up; tool toggles stay on
     render();
     say((st.auto ? 'Auto mode, sent without asking. ' : 'Allowed. ') + 'Sent with ' + m.name + '. Session ' + Math.round(st.s) +
-        ' percent, weekly ' + Math.round(st.w) + ' percent, Opus weekly ' + Math.round(st.o) + ' percent. About ' + msgsLeft() + ' messages left.');
+        ' percent, weekly ' + Math.round(st.w) + ' percent, Opus weekly ' + Math.round(st.o) + ' percent. About ' + msgsLeft() + ' messages left. ' +
+        Math.round(st.tokens / 1000) + ' thousand tokens in the chat.');
     txt.focus();
   }
 
@@ -382,9 +399,28 @@
     seg.querySelector('.bar i').style.setProperty('--v', p.toFixed(1));
     seg.querySelector('.pct').textContent = Math.round(p) + '%';
   }
+  function paintTokens() {                                    // token count + colored bar, same thresholds as the usage bars
+    if (!hasTokens) return;
+    var p = st.tokens / CONTEXT * 100, full = p >= 99.5;
+    tkEl.textContent = '~' + Math.round(st.tokens).toLocaleString() + ' tokens';
+    tkEl.style.opacity = full ? '.5' : '';
+    tokBar.hidden = full;                                     // like the extension: no bar once the context is full
+    tokBar.setAttribute('data-s', status(p));
+    tokBar.querySelector('i').style.setProperty('--v', p.toFixed(1));
+    paintCache();
+  }
+  function paintCache() {
+    if (!hasTokens) return;
+    cacheWrap.hidden = st.cache <= 0;
+    cacheEl.textContent = mmss(Math.max(0, st.cache));
+  }
+  if (hasTokens) {                                            // the cache timer counts down by itself
+    setInterval(function () { if (st.cache > 0) { st.cache -= 1; paintCache(); } }, 1000);
+  }
   function msgsLeft() { return Math.max(0, Math.floor((100 - st.s) / (MODELS[st.model].s + extras()))); }
   function render() {
     paint(segS, st.s); paint(segW, st.w); paint(segO, st.o);
+    paintTokens();
 
     if (st.s >= 100) limitSeg.textContent = 'limit reached';
     else {

@@ -38,6 +38,12 @@
 		PROGRESS_MARKER_DARK: '#ffffff',
 		PROGRESS_MARKER_LIGHT: '#111111',
 		RED_WARNING: '#ce2029',
+		// The token bar uses the same colors and track as the session and weekly bars in the strip.
+		BAR_GREEN: '#22c55e',
+		BAR_AMBER: '#f59e0b',
+		BAR_RED: '#ef4444',
+		BAR_TRACK_DARK: 'rgba(255, 255, 255, 0.10)',
+		BAR_TRACK_LIGHT: 'rgba(0, 0, 0, 0.09)',
 		BOLD_LIGHT: '#141413',
 		BOLD_DARK: '#faf9f5'
 	});
