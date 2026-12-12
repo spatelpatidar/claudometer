@@ -125,6 +125,59 @@ test('U07b the token bar track follows the light and dark mode like the usage ba
 	assert.equal(env.ui.lengthBar.style['--cc-track'], 'rgba(0, 0, 0, 0.09)');
 });
 
+test('U07c the tooltip card is shared with the usage strip, and its title can change', () => {
+	const env = createUiEnv();
+	assert.equal(typeof env.CC.tooltip.make, 'function');
+	assert.equal(typeof env.CC.tooltip.bind, 'function');
+	const tip = env.CC.tooltip.make('first line\nsecond line', 'Session: 42% used');
+	const classes = () => tip.children.map((c) => c.className);
+	assert.deepEqual(classes(), ['cc-tipHead', 'cc-tipTitle', 'cc-tipLine', 'cc-tipLine']);
+	tip.ccSetTitle('Weekly: 63% used');
+	assert.equal(tip.children[1].textContent, 'Weekly: 63% used');
+	tip.ccSetText('only one');
+	assert.deepEqual(classes(), ['cc-tipHead', 'cc-tipTitle', 'cc-tipLine']);
+	tip.ccSetTitle('');
+	assert.deepEqual(classes(), ['cc-tipHead', 'cc-tipLine'], 'an empty title removes the title line');
+	tip.ccSetTitle('Back again');
+	assert.deepEqual(classes(), ['cc-tipHead', 'cc-tipTitle', 'cc-tipLine'], 'and it comes back right under the heading');
+});
+
+test('U07d a tooltip can be given as a function, so one card serves many elements', () => {
+	const env = createUiEnv();
+	const card = env.CC.tooltip.make('text', 'title');
+	card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 80, width: 200, height: 80 });
+	const element = (left) => {
+		const node = env.document.createElement('div');
+		node.getBoundingClientRect = () => ({ left, top: 300, right: left + 50, bottom: 310, width: 50, height: 10 });
+		return node;
+	};
+	const fire = (node, type) => (node.listeners[type] || []).forEach((fn) => fn({ type, pointerType: 'mouse' }));
+	const a = element(100);
+	const b = element(400);
+	const asked = [];
+	env.CC.tooltip.bind(a, () => (asked.push('a'), card), { topOffset: 8 });
+	env.CC.tooltip.bind(b, () => (asked.push('b'), card), { topOffset: 8 });
+	assert.deepEqual(asked, [], 'nothing is made or asked for until the pointer arrives');
+
+	fire(a, 'pointerenter');
+	assert.equal(card.style.opacity, '1');
+	assert.equal(card.style.left, '125px');
+	assert.equal(card.style.top, `${300 - 80 - 8}px`, 'above the element');
+	fire(a, 'pointerleave');
+	assert.equal(card.style.opacity, '0');
+
+	fire(b, 'pointerenter');
+	assert.equal(card.style.left, '425px');
+	fire(b, 'pointerleave');
+	assert.deepEqual(asked, ['a', 'b']);
+
+	// a function that has nothing to show does no harm
+	const c = element(100);
+	env.CC.tooltip.bind(c, () => null);
+	fire(c, 'pointerenter');
+	fire(c, 'pointerleave');
+});
+
 test('U08 no header anchor in the page (new layout): the header sits above the usage bars', () => {
 	const env = createUiEnv();
 	env.dom.buildComposer();
