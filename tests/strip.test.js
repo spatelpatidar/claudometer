@@ -81,6 +81,21 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 
 const win = (percentage, inMs) => ({ percentage, resetTime: inMs === null ? null : START + inMs });
 
+// Hovering a bar shows a card in the page. These read what it says.
+const fire = (node, type, init = { pointerType: 'mouse' }) => (node.listeners[type] || []).forEach((fn) => fn({ type, ...init }));
+const cards = (env) => env.doc.body.children.filter((c) => /cc-tooltip/.test(c.className));
+function hover(env, node) {
+	fire(node, 'pointerenter');
+	const card = cards(env).pop();
+	const kids = card ? card.children : [];
+	return {
+		card,
+		title: kids.filter((c) => c.className === 'cc-tipTitle').map((c) => c.textContent).join(''),
+		lines: kids.filter((c) => c.className === 'cc-tipLine').map((c) => c.textContent),
+		shown: card?.style.opacity === '1'
+	};
+}
+
 function started(opts, usage, extras) {
 	const env = createStripEnv(opts);
 	env.strip.start();
@@ -105,7 +120,7 @@ test('S02 session and weekly show their value, bar colour and countdown', () => 
 	assert.equal(session.querySelector('.fill').style.width, '42%');
 	assert.equal(session.querySelector('.fill').style.background, 'var(--green)');
 	assert.equal(weekly.querySelector('.fill').style.background, 'var(--amber)');
-	assert.match(session.title, /Session: 42% used, resets in 2h 23m/);
+	assert.match(hover(env, session).title, /Session: 42% used, resets in 2h 23m/);
 });
 
 test('S03 the bar turns red from 80% and is clamped to 100%', () => {
@@ -151,7 +166,7 @@ test('S07 forecast and messages left show while they describe this session windo
 	const env = started({}, { session: win(42, 2 * HOUR), weekly: win(63, 3 * DAY) }, extras);
 	assert.match(env.text(), /limit ~/);
 	assert.match(env.text(), /≈ 14 msgs left/);
-	assert.match(env.segs()[0].title, /At this pace: limit at ~/);
+	assert.match(hover(env, env.segs()[0]).lines.join('\n'), /At this pace: limit at ~/);
 });
 
 test('S08 a forecast or estimate for another window, or an old one, is not shown', () => {
@@ -279,7 +294,7 @@ test('S11 the pace tick sits where an even pace would be, and can be turned off'
 	assert.equal(Math.round(parseFloat(env.segs()[1].querySelector('.tick').style.left)), 50);
 	env.strip.setExtras({ paceMarker: false });
 	assert.equal(env.segs()[0].querySelector('.tick'), null);
-	assert.match(env.segs()[0].title, /pace/i, 'the tooltip stays');
+	assert.match(hover(env, env.segs()[0]).lines.join('\n'), /pace/i, 'the tooltip stays');
 });
 
 test('S12 repeated failures dim the strip and say it is stale', () => {
@@ -482,91 +497,152 @@ test('S21f the conversation scrolling under the strip, text in the flow, and big
 	assert.equal(lifted(env, { ...NAT, top: 450, bottom: 480 }), '');
 });
 
-// A stand-in for the tooltip card that ui.js provides (CC.tooltip): it records what the strip asks of it.
-function withTooltip(env) {
-	const made = [];
-	const bound = [];
-	env.CC.tooltip = {
-		make: (text, title) => {
-			const tip = { style: {}, text, title, ccSetTitle(v) { this.title = v; }, ccSetText(v) { this.text = v; }, remove() { this.removed = true; } };
-			made.push(tip);
-			return tip;
-		},
-		bind: (node, getTip, opts) => bound.push({ node, getTip, opts })
-	};
-	return { made, bound };
-}
-
 test('S25 bars show the token counter\'s card on hover instead of the browser tooltip', () => {
-	const env = createStripEnv();
-	const tt = withTooltip(env);
-	env.strip.start();
-	env.strip.setUsage({ session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
-	const segs = env.segs();
-	assert.equal(segs.length, 2);
-	for (const seg of segs) assert.ok(!seg.title, 'no native tooltip is left on the bar');
-	// session, weekly and the logo are bound; nothing is created until the pointer arrives
-	assert.ok(segs.every((seg) => tt.bound.some((b) => b.node === seg)));
-	assert.ok(tt.bound.some((b) => b.node.className === 'brand'));
-	assert.equal(tt.made.length, 0);
-	assert.ok(tt.bound.every((b) => b.opts.topOffset === 8));
+	const env = started({}, { session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
+	const [session, weekly] = env.segs();
+	for (const seg of [session, weekly]) assert.ok(!seg.title, 'no native tooltip is left on the bar');
+	assert.equal(cards(env).length, 0, 'nothing is added to the page until the pointer arrives');
 
-	const session = tt.bound.find((b) => b.node === segs[0]);
-	const card = session.getTip();
-	assert.match(card.title, /Session: 42% used, resets in 2h 23m/);
-	assert.match(card.text, /At this pace|pace/i);
-	assert.equal(card.style.opacity, undefined);
+	const a = hover(env, session);
+	assert.equal(a.shown, true);
+	assert.match(a.title, /Session: 42% used, resets in 2h 23m/);
+	assert.match(a.lines.join(' '), /pace/i);
+	// the same card as the token counter's: app name and icon first
+	assert.equal(a.card.children[0].className, 'cc-tipHead');
+	assert.match(a.card.children[0].textContent, /Claudometer/);
+	assert.match(a.card.className, /bg-bg-500 text-text-000 cc-tooltip/);
 
 	// one card serves every bar, and its content follows the bar that asks
-	const weekly = tt.bound.find((b) => b.node === segs[1]);
-	const same = weekly.getTip();
-	assert.equal(same, card);
-	assert.match(same.title, /Weekly: 63% used/);
-	assert.equal(tt.made.length, 1);
+	fire(session, 'pointerleave');
+	assert.equal(a.card.style.opacity, '0');
+	const b = hover(env, weekly);
+	assert.equal(b.card, a.card);
+	assert.match(b.title, /Weekly: 63% used/);
+	assert.equal(cards(env).length, 1);
 });
 
-test('S25a the session card carries the forecast and the messages-left hint', () => {
-	const env = createStripEnv();
-	const tt = withTooltip(env);
-	env.strip.start();
-	env.strip.setUsage({ session: win(60, 2 * HOUR), weekly: win(30, 3 * DAY) });
-	env.strip.setExtras({
+test('S25a the card is placed above the whole strip, and below the bar when there is no room above', () => {
+	const env = started({}, { session: win(42, HOUR), weekly: win(63, 3 * DAY) });
+	const [session] = env.segs();
+	// the strip starts at 280; the session bar is on its second row, at 310
+	env.host().box = { left: 0, right: 400, width: 400, top: 280, bottom: 340, height: 60 };
+	session.getBoundingClientRect = () => ({ left: 100, top: 310, right: 200, bottom: 330, width: 100, height: 20 });
+	const card = hover(env, session).card;
+	card.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 80, width: 200, height: 80 });
+	fire(session, 'pointerenter');
+	assert.equal(card.style.top, `${280 - 80 - 8}px`, 'above the strip, not on top of its first row');
+	assert.equal(card.style.left, '150px', 'centred on the bar');
+	// no room above: below the bar
+	env.host().box = { left: 0, right: 400, width: 400, top: 20, bottom: 80, height: 60 };
+	session.getBoundingClientRect = () => ({ left: 100, top: 50, right: 200, bottom: 70, width: 100, height: 20 });
+	fire(session, 'pointerenter');
+	assert.equal(card.style.top, '80px', 'below the bar');
+});
+
+test('S25g the session card always has the website\'s lines, in the same order', () => {
+	const usage = { session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) };
+	// with a forecast and a messages-left estimate: title, forecast, messages left, pace
+	let env = started({}, usage, {
+		forecast: { at: START, session: { eta: START + 40 * MIN, reset: START + 2 * HOUR + 23 * MIN } },
+		msgLeft: { n: 14, reset: START + 2 * HOUR + 23 * MIN, basedOn: 5 }
+	});
+	let card = hover(env, env.segs()[0]);
+	assert.match(card.title, /^Session: 42% used, resets in 2h 23m/);
+	assert.equal(card.lines.length, 3);
+	assert.match(card.lines[0], /^At this pace: limit at ~.+ \(resets .+\)$/);
+	assert.match(card.lines[1], /^≈ 14 msgs left: Estimated from your last 5 messages; varies with model and length$/);
+	assert.match(card.lines[2], /pace/i);
+
+	// without them the lines are still there and say why they have no numbers
+	env = started({}, usage);
+	card = hover(env, env.segs()[0]);
+	assert.equal(card.lines.length, 3);
+	assert.equal(card.lines[0], 'At this pace: not enough history yet to tell');
+	assert.equal(card.lines[1], 'Msgs left: not enough replies in this session yet to estimate');
+	assert.match(card.lines[2], /pace/i);
+	// ...but not in the bar itself
+	assert.doesNotMatch(env.text(), /not enough/);
+
+	// only one of the two known: the other says so, and the order stays
+	env = started({}, usage, { msgLeft: { n: 9, reset: START + 2 * HOUR + 23 * MIN, basedOn: 5 } });
+	card = hover(env, env.segs()[0]);
+	assert.equal(card.lines[0], 'At this pace: not enough history yet to tell');
+	assert.match(card.lines[1], /^≈ 9 msgs left:/);
+});
+
+test('S25h the waiting lines are left out when they cannot apply', () => {
+	// a full session: no forecast or estimate to wait for
+	let env = started({}, { session: win(100, HOUR), weekly: win(63, 3 * DAY) });
+	assert.ok(!hover(env, env.segs()[0]).lines.some((l) => /not enough/.test(l)));
+	// a spent weekly limit: the session drops these lines altogether
+	env = started({}, { session: win(40, 2 * HOUR), weekly: win(100, 2 * DAY) });
+	assert.ok(!hover(env, env.segs()[1]).lines.some((l) => /not enough/.test(l)));
+	// the weekly bar never has them
+	env = started({}, { session: win(40, 2 * HOUR), weekly: win(63, 3 * DAY) });
+	assert.ok(!hover(env, env.segs()[1]).lines.some((l) => /not enough|msgs left/.test(l)));
+});
+
+test('S25b the session card carries the forecast and the messages-left hint', () => {
+	const env = started({}, { session: win(60, 2 * HOUR), weekly: win(30, 3 * DAY) }, {
 		forecast: { at: START, session: { eta: START + 40 * MIN, reset: START + 2 * HOUR } },
 		msgLeft: { n: 14, reset: START + 2 * HOUR, basedOn: 5 }
 	});
-	const session = tt.bound.filter((b) => b.node.className === 'seg').pop();
-	const first = tt.bound.find((b) => b.node === env.segs()[0]);
-	const card = first.getTip();
-	assert.match(card.text, /At this pace: limit at ~/);
-	assert.match(card.text, /14 msgs left/);
-	assert.ok(session);
+	const text = hover(env, env.segs()[0]).lines.join('\n');
+	assert.match(text, /At this pace: limit at ~/);
+	assert.match(text, /14 msgs left/);
 	assert.ok(!env.bar().querySelector('.note').title, 'the hint is part of the card now');
 });
 
-test('S25b the card is hidden when the strip is redrawn and removed when the strip retires', () => {
-	const env = createStripEnv();
-	const tt = withTooltip(env);
-	env.strip.start();
-	env.strip.setUsage({ session: win(42, HOUR), weekly: win(63, 3 * DAY) });
-	const card = tt.bound[0].getTip();
-	card.style.opacity = '1';
+test('S25c the card is hidden when the strip is redrawn and removed when the strip retires', () => {
+	const env = started({}, { session: win(42, HOUR), weekly: win(63, 3 * DAY) });
+	const card = hover(env, env.segs()[0]).card;
+	assert.equal(card.style.opacity, '1');
 	env.strip.setUsage({ session: win(43, HOUR), weekly: win(63, 3 * DAY) });
 	assert.equal(card.style.opacity, '0', 'the bar under the pointer was replaced');
+	hover(env, env.segs()[0]);
 	env.strip.retire();
-	assert.equal(card.removed, true);
+	assert.equal(cards(env).length, 0, 'the card leaves the page with the strip');
 });
 
-test('S25c model bars get the card too, and the unused ones say so in it', () => {
-	const env = createStripEnv();
-	const tt = withTooltip(env);
-	env.strip.start();
-	env.strip.setUsage({ session: win(10, HOUR), weekly: win(40, 3 * DAY) });
-	env.strip.setExtras({ plan: { label: 'Max' }, usage: { source: 'api', opus: { percentage: 88, resetTime: START + 3 * DAY } } });
+test('S25d a long press on a phone shows the card and it goes away by itself', async () => {
+	const env = started({}, { session: win(42, HOUR), weekly: win(63, 3 * DAY) });
+	const [session] = env.segs();
+	fire(session, 'pointerdown', { pointerType: 'touch' });
+	assert.equal(cards(env).length, 0, 'not yet: a plain tap does nothing');
+	fire(session, 'pointerup', { pointerType: 'touch' });
+	await env.clock.advance(600);
+	assert.equal(cards(env).length, 0, 'let go before the press was long enough');
+	fire(session, 'pointerdown', { pointerType: 'touch' });
+	await env.clock.advance(600);
+	const card = cards(env).pop();
+	assert.equal(card.style.opacity, '1');
+	await env.clock.advance(3100);
+	assert.equal(card.style.opacity, '0');
+	// a mouse pointer never starts a long press
+	fire(session, 'pointerdown', { pointerType: 'mouse' });
+	await env.clock.advance(600);
+	assert.equal(card.style.opacity, '0');
+});
+
+test('S25e model bars get the card too, and the unused ones say so in it', () => {
+	const env = started({}, { session: win(10, HOUR), weekly: win(40, 3 * DAY) }, {
+		plan: { label: 'Max' },
+		usage: { source: 'api', opus: { percentage: 88, resetTime: START + 3 * DAY } }
+	});
 	const segs = env.segs();
 	assert.equal(segs.length, 6);
 	for (const seg of segs) assert.ok(!seg.title);
-	const opus = tt.bound.filter((b) => b.node === segs[3]).pop().getTip();
-	assert.match(opus.title, /Opus weekly: 88% used, resets in/);
+	assert.match(hover(env, segs[3]).title, /Opus weekly: 88% used, resets in/);
+	const unused = hover(env, segs[2]);
+	assert.match(unused.title, /Fable 5 weekly: 0% used/);
+	assert.deepEqual(unused.lines, ['Not yet used']);
+});
+
+test('S25f the logo shows the card as well', () => {
+	const env = started({}, { session: win(42, HOUR), weekly: win(63, 3 * DAY) });
+	const brand = env.bar().querySelector('.brand');
+	assert.equal(hover(env, brand).title, 'Open details');
+	assert.equal(brand.getAttribute('aria-label'), 'Claudometer: open details', 'screen readers still get the full name');
 });
 
 test('S22 text from the page never ends up as markup: the strip builds nodes, no innerHTML', () => {

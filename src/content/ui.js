@@ -40,8 +40,6 @@
 		return `${days}d ${remHours}h`;
 	}
 
-	// `tooltip` is the card itself, or a function that returns the card when it is about to be shown
-	// (so one card can serve many elements, as the usage strip does).
 	function setupTooltip(element, tooltip, { topOffset = 10 } = {}) {
 		if (!element || !tooltip) return;
 		if (element.hasAttribute('data-tooltip-setup')) return;
@@ -50,14 +48,11 @@
 
 		let pressTimer;
 		let hideTimer;
-		let tip = null;
 
 		const show = () => {
-			tip = typeof tooltip === 'function' ? tooltip() : tooltip;
-			if (!tip) return;
 			const rect = element.getBoundingClientRect();
-			tip.style.opacity = '1';
-			const tipRect = tip.getBoundingClientRect();
+			tooltip.style.opacity = '1';
+			const tipRect = tooltip.getBoundingClientRect();
 
 			let left = rect.left + rect.width / 2;
 			if (left + tipRect.width / 2 > window.innerWidth) left = window.innerWidth - tipRect.width / 2 - 10;
@@ -66,13 +61,13 @@
 			let top = rect.top - tipRect.height - topOffset;
 			if (top < 10) top = rect.bottom + 10;
 
-			tip.style.left = `${left}px`;
-			tip.style.top = `${top}px`;
-			tip.style.transform = 'translateX(-50%)';
+			tooltip.style.left = `${left}px`;
+			tooltip.style.top = `${top}px`;
+			tooltip.style.transform = 'translateX(-50%)';
 		};
 
 		const hide = () => {
-			if (tip) tip.style.opacity = '0';
+			tooltip.style.opacity = '0';
 			clearTimeout(hideTimer);
 		};
 
@@ -132,22 +127,12 @@
 		name.textContent = (CC.BRAND && CC.BRAND.NAME) || 'Claudometer';
 		head.appendChild(name);
 		tip.appendChild(head);
-		let titleEl = null;
-		tip.ccSetTitle = (value) => {
-			const text = String(value || '').trim();
-			if (!text) {
-				if (titleEl) titleEl.remove();
-				titleEl = null;
-				return;
-			}
-			if (!titleEl) {
-				titleEl = document.createElement('div');
-				titleEl.className = 'cc-tipTitle';
-				head.after(titleEl);
-			}
-			titleEl.textContent = text;
-		};
-		tip.ccSetTitle(title);
+		if (title) {
+			const t = document.createElement('div');
+			t.className = 'cc-tipTitle';
+			t.textContent = title;
+			tip.appendChild(t);
+		}
 		tip.ccSetText = (value) => {
 			for (const old of Array.from(tip.children).filter((c) => c.className === 'cc-tipLine')) old.remove();
 			for (const line of String(value).split('\n')) {
@@ -1241,7 +1226,4 @@
 	CC.ui = {
 		CounterUI
 	};
-
-	// The same tooltip card is used by the usage strip (strip.js), which cannot reach this file's functions.
-	CC.tooltip = { make: makeTooltip, bind: setupTooltip };
 })();

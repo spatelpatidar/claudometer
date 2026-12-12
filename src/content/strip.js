@@ -273,6 +273,7 @@
 			this.noticeResize?.disconnect();
 			this.layoutResize?.disconnect();
 			this._watched = null;
+			this._hideTip();
 			this._tipEl?.remove();
 			this._tipEl = null;
 			if (typeof removeEventListener === 'function') removeEventListener('resize', this._onWindowResize);
@@ -494,30 +495,86 @@
 		}
 
 		// Hovering (or long-pressing on a phone) shows the same card as the token counter, not the browser's
-		// plain tooltip. One card is shared by every element of the strip. Without the card (CC.tooltip is
-		// defined by ui.js), the browser's own tooltip is used so nothing is lost.
-		_bindTip(node, title, lines = [], fallback = '') {
-			const tt = CC.tooltip;
-			if (!tt?.bind || !tt?.make) {
-				node.title = fallback || [title, ...lines].filter(Boolean).join('\n');
-				return;
-			}
-			tt.bind(
-				node,
-				() => {
-					this._tipEl = this._tipEl || tt.make('', ' ');
-					this._tipEl.ccSetTitle(title);
-					this._tipEl.ccSetText(lines.join('\n'));
-					return this._tipEl;
-				},
-				{ topOffset: 8 }
+		// plain tooltip: the app name with its icon, a bold headline, then one short line per fact. The
+		// card uses the same classes as the token counter's, so it looks the same and needs no styles of
+		// its own. One card is shared by every element of the strip. It lives in the page, not in the
+		// strip's shadow tree, so the page's tooltip styles apply and nothing clips it.
+		_card() {
+			if (this._tipEl?.isConnected) return this._tipEl;
+			const B = CC.BRAND || {};
+			const tip = el('div', 'bg-bg-500 text-text-000 cc-tooltip');
+			const head = el('div', 'cc-tipHead');
+			const icon = svg('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true', class: 'cc-tipIcon' });
+			icon.append(
+				svg('rect', { width: 20, height: 20, rx: 4.6, fill: B.TILE }),
+				svg('circle', { cx: 10, cy: 10, r: 6.63, fill: 'none', stroke: B.TRACK, 'stroke-width': B.RING_WIDTH }),
+				svg('path', { d: B.ARC, fill: 'none', stroke: B.COLOR, 'stroke-width': B.RING_WIDTH, 'stroke-linecap': 'round' }),
+				svg('path', { d: B.STAR, fill: B.COLOR, transform: `translate(10 10) scale(${B.STAR_SCALE}) translate(-12 -12)` })
 			);
+			head.append(icon, el('span', null, B.NAME || 'Claudometer'));
+			tip.append(head);
+			document.body.appendChild(tip);
+			this._tipEl = tip;
+			return tip;
+		}
+
+		_showTip(node, title, lines) {
+			const tip = this._card();
+			for (const old of Array.from(tip.children).slice(1)) old.remove();
+			if (title) tip.append(el('div', 'cc-tipTitle', title));
+			for (const line of lines) if (String(line).trim()) tip.append(el('div', 'cc-tipLine', line));
+
+			const rect = node.getBoundingClientRect();
+			tip.style.opacity = '1';
+			const tipRect = tip.getBoundingClientRect();
+			const vw = typeof innerWidth === 'number' ? innerWidth : 1000;
+			let left = rect.left + rect.width / 2;
+			if (left + tipRect.width / 2 > vw) left = vw - tipRect.width / 2 - 10;
+			if (left - tipRect.width / 2 < 0) left = tipRect.width / 2 + 10;
+			// Above the whole strip, so the card never covers its logo or the token counter; below the bar
+			// when there is no room above.
+			const stripTop = this.host?.getBoundingClientRect?.().top;
+			let top = Math.min(rect.top, Number.isFinite(stripTop) ? stripTop : rect.top) - tipRect.height - 8;
+			if (top < 10) top = rect.bottom + 10;
+			tip.style.left = `${left}px`;
+			tip.style.top = `${top}px`;
+			tip.style.transform = 'translateX(-50%)';
+		}
+
+		_hideTip() {
+			clearTimeout(this._tipTimer);
+			if (this._tipEl) this._tipEl.style.opacity = '0';
+		}
+
+		_bindTip(node, title, lines = []) {
+			const show = () => this._showTip(node, title, lines);
+			let press;
+			node.addEventListener('pointerenter', (e) => {
+				if (e.pointerType === 'mouse') show();
+			});
+			node.addEventListener('pointerleave', (e) => {
+				if (e.pointerType === 'mouse') this._hideTip();
+			});
+			// phones and pens: press and hold, the card goes away by itself
+			node.addEventListener('pointerdown', (e) => {
+				if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+				clearTimeout(press);
+				press = setTimeout(() => {
+					show();
+					this._tipTimer = setTimeout(() => this._hideTip(), 3000);
+				}, 500);
+			});
+			node.addEventListener('pointerup', () => clearTimeout(press));
+			node.addEventListener('pointercancel', () => {
+				clearTimeout(press);
+				this._hideTip();
+			});
 		}
 
 		_brand() {
 			const node = el('span', 'brand');
 			const title = 'Claudometer: open details';
-			this._bindTip(node, 'Open details', [], title);
+			this._bindTip(node, 'Open details');
 			node.setAttribute('role', 'button');
 			node.setAttribute('tabindex', '0');
 			node.setAttribute('aria-label', title);
@@ -631,6 +688,14 @@
 				notes.push(el('span', 'note', msg('msgsLeft', left.n)));
 				extraLines.push(`${msg('msgsLeft', left.n)}: ${msg('msgsLeftTitle', left.basedOn)}`);
 			}
+			// The card always has the same lines, in the same order: when the worker has no forecast or
+			// messages-left estimate yet (a new session has no history, and so does a free account before
+			// its first reply), the card says so instead of leaving the line out. These only go in the card,
+			// not in the bar, and only while the session is not full.
+			if (Number(session?.percentage) < 100) {
+				if (!forecast) extraLines.unshift(msg('forecastWaiting'));
+				if (!left) extraLines.push(msg('msgsLeftWaiting'));
+			}
 			return { extraLines, notes };
 		}
 
@@ -668,7 +733,7 @@
 		render() {
 			if (!this.root || !this.host?.isConnected) return;
 			// The bars are replaced below, so a card for one of them would be left hanging.
-			if (this._tipEl) this._tipEl.style.opacity = '0';
+			this._hideTip();
 			const session = bucket(this.usage.session);
 			const weekly = bucket(this.usage.weekly);
 			const x = this.extras;
