@@ -2,6 +2,8 @@
  * Interactive demo for the usage-strip mock ("What the colors mean" section).
  *
  * Visitors can play with it:
+ *   - Free plan / Paid plan pill (Paid by default). Free shows only the session and
+ *     weekly bars and the token counter; the model cap bars are hidden.
  *   - "+" menu: attach a file, turn on Web search, turn on Extended thinking
  *   - Manual / Auto permission mode. Manual: Claude asks "Allow / Deny" before it
  *     acts. Auto: Claude goes ahead without asking.
@@ -9,6 +11,10 @@
  *   - type a message and press Send (or Enter): session, weekly and Opus-weekly
  *     usage go up, the bars change colour at 50% / 80%, and the limit forecast and
  *     "msgs left" update. Tools and attachments make a message cost more.
+ *   - on the paid plan the strip has a bar for every model cap (Fable 5,
+ *     Opus, Sonnet, Claude Design), used or not. A cap nobody has used yet is 0% and
+ *     says "Not yet used"; sending with a model raises that model's cap. Haiku has
+ *     no weekly cap of its own, and nothing raises Claude Design.
  *   - the token counter at the top right grows with every message. Its small bar
  *     is green under 50% of the context, amber from 50% and red from 80%, like the
  *     usage bars, and the "cached for" timer restarts at 5:00 and counts down.
@@ -42,24 +48,34 @@
   var cacheWrap = document.getElementById('mockCacheWrap');
   var cacheEl   = document.getElementById('mockCache');
   var hasTokens = !!(tkEl && tokBar && cacheWrap && cacheEl);
-  if (!composer || !txt || !modeEl || !modelEl || !sendEl || btns.length < 2 || !segS || weekly.length < 2 || !limitNode) return;
+  if (!composer || !txt || !modeEl || !modelEl || !sendEl || btns.length < 2 || !segS || weekly.length < 1 || !limitNode) return;
   var plusEl = btns[0], micEl = btns[1];
-  var segW = weekly[0], segO = weekly[1];
+  var segW = weekly[0];
+  var CAPS = [                                                // the model bars, in the extension's order
+    { key: 'f', name: 'Fable 5 weekly', seg: document.getElementById('mockCapFable') },
+    { key: 'o', name: 'Opus weekly',    seg: document.getElementById('mockCapOpus') },
+    { key: 'n', name: 'Sonnet weekly',  seg: document.getElementById('mockCapSonnet') },
+    { key: 'd', name: 'Claude Design',  seg: document.getElementById('mockCapDesign') }
+  ];
+  if (CAPS.some(function (c) { return !c.seg; })) return;
   var limitSeg = limitNode.parentNode;
   var msgsSeg = limitSeg.nextElementSibling;
 
   /* ---------- demo numbers (not real limits) ---------- */
   var MODELS = [
-    { name: 'Opus 5.5',   hint: 'Most capable', s: 9,   w: 1.2, o: 1.5, t: 14000 },   // session %, weekly %, Opus-weekly %, tokens per message
-    { name: 'Sonnet 5.5', hint: 'Balanced',     s: 4,   w: 0.6, o: 0,   t: 9000 },
-    { name: 'Haiku 5.5',  hint: 'Fastest',      s: 1.5, w: 0.2, o: 0,   t: 5000 }
+    // session %, weekly %, Fable / Opus / Sonnet weekly % per message, tokens per message
+    { name: 'Fable 5',    hint: 'Most powerful', s: 12,  w: 1.8, f: 3.5, o: 0,   n: 0,   t: 18000 },
+    { name: 'Opus 5.5',   hint: 'Most capable',  s: 9,   w: 1.2, f: 0,   o: 1.5, n: 0,   t: 14000 },
+    { name: 'Sonnet 5.5', hint: 'Balanced',      s: 4,   w: 0.6, f: 0,   o: 0,   n: 4.5, t: 9000 },
+    { name: 'Haiku 5.5',  hint: 'Fastest',       s: 1.5, w: 0.2, f: 0,   o: 0,   n: 0,   t: 5000 }    // Haiku has no weekly cap of its own
   ];
+  var SONNET = 2;                                             // the model the demo starts on
   var EXTRA = { search: 2, think: 3, file: 1.5 };             // extra session % per message
   var EXTRA_TOKENS = { search: 15000, think: 25000, file: 30000 };   // extra tokens per message
   var CONTEXT = 200000;                                       // the context window the token bar is measured against
   var CACHE_TTL = 300;                                        // seconds the prompt cache stays warm after a message
-  var START = { s: 42, w: 63, o: 88, tokens: 21328, cache: 222 };    // same numbers as the static mock
-  var st = { s: START.s, w: START.w, o: START.o, tokens: START.tokens, cache: START.cache, model: 1, auto: false, search: false, think: false, files: [], pending: false };
+  var START = { s: 42, w: 63, f: null, o: 88, n: 41, d: null, tokens: 21328, cache: 222 };    // same numbers as the static mock
+  var st = { s: START.s, w: START.w, f: START.f, o: START.o, n: START.n, d: START.d, tokens: START.tokens, cache: START.cache, model: SONNET, auto: false, search: false, think: false, files: [], pending: false, free: false };
 
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var status = function (p) { p = Math.round(p); return p >= 80 ? 'crit' : p >= 50 ? 'warn' : 'safe'; };
@@ -74,6 +90,10 @@
   /* ---------- styles (interaction affordances only) ---------- */
   var css = document.createElement('style');
   css.textContent =
+    '.stage .seg[hidden]{display:none}' +
+    /* phones: two pills share the row, so drop the decorative icons and let the row wrap if it still does not fit */
+    '@media (max-width:560px){html .stage .c-right{flex-wrap:wrap}html .stage .c-model>svg:first-child,html .stage .c-btn[title="Voice input"]{display:none}}' +
+    '@media (max-width:420px){html .stage .c-mode span{padding:3px 5px}html .stage .c-right,html .stage .c-bar{gap:3px}html .stage .c-model{font-size:10.5px}}' +
     '.stage .composer{position:relative}' +
     '.stage .c-text{outline:none;cursor:text;word-break:break-word;white-space:pre-wrap}' +
     '.stage .c-text:empty::before{content:attr(data-ph)}' +
@@ -137,6 +157,26 @@
   live.className = 'c-sr'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
   stage.appendChild(live);
   var say = function (m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); };
+
+  /* ---------- Free / Paid plan pill (Paid is the default) ---------- */
+  var planEl = document.createElement('span');
+  planEl.className = 'c-mode c-plan';                         // same look and sizes as Manual / Auto
+  planEl.setAttribute('role', 'radiogroup'); planEl.setAttribute('aria-label', 'Plan');
+  var planBtns = ['Free', 'Paid'].map(function (label, i) {
+    var o = document.createElement('span');
+    o.textContent = label; o.setAttribute('role', 'radio'); o.setAttribute('title', label + ' plan');
+    o.addEventListener('click', function () { setFree(i === 0); });
+    o.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFree(i === 0); }
+      else if (/^Arrow/.test(e.key)) { e.preventDefault(); setFree(!st.free); planBtns[st.free ? 0 : 1].focus(); }
+    });
+    planEl.appendChild(o); return o;
+  });
+  modeEl.parentNode.insertBefore(planEl, modeEl);             // inside the chat box, next to Manual / Auto
+  function setFree(on) {
+    st.free = on; closeAll(); closeAsk(); render();
+    say(on ? 'Free plan. Showing session, weekly and tokens.' : 'Paid plan. Model caps are shown too.');
+  }
 
   /* ---------- text field: real editing, placeholder identical to the original ---------- */
   txt.setAttribute('data-ph', (txt.textContent || 'Reply to Claude...').trim());
@@ -381,19 +421,30 @@
     var m = MODELS[st.model], x = extras();
     st.s = clamp(st.s + m.s + x, 0, 100);
     st.w = clamp(st.w + m.w + x * 0.1, 0, 100);
-    if (m.o) st.o = clamp(st.o + m.o, 0, 100);
+    if (!st.free && m.f) st.f = clamp((st.f || 0) + m.f, 0, 100);
+    if (!st.free && m.o) st.o = clamp(st.o + m.o, 0, 100);
+    if (!st.free && m.n) st.n = clamp(st.n + m.n, 0, 100);
     st.tokens = clamp(st.tokens + m.t + extraTokens() + txt.textContent.trim().length * 3, 0, CONTEXT);
     st.cache = CACHE_TTL;                                     // a new message warms the cache again
     txt.innerHTML = ''; txt.classList.remove('has');
     st.files = []; renderChips();                             // attachments are used up; tool toggles stay on
     render();
     say((st.auto ? 'Auto mode, sent without asking. ' : 'Allowed. ') + 'Sent with ' + m.name + '. Session ' + Math.round(st.s) +
-        ' percent, weekly ' + Math.round(st.w) + ' percent, Opus weekly ' + Math.round(st.o) + ' percent. About ' + msgsLeft() + ' messages left. ' +
+        ' percent, weekly ' + Math.round(st.w) + ' percent' + capSummary() + '. About ' + msgsLeft() + ' messages left. ' +
         Math.round(st.tokens / 1000) + ' thousand tokens in the chat.');
     txt.focus();
   }
 
   /* ---------- paint the strip from the state ---------- */
+  function capSummary() {                                     // for the screen reader: the model caps that have been used
+    return CAPS.filter(function (c) { return !st.free && st[c.key] !== null; })
+      .map(function (c) { return ', ' + c.name.toLowerCase() + ' ' + Math.round(st[c.key]) + ' percent'; }).join('');
+  }
+  function paintCap(c) {                                      // a cap nobody has used yet is 0% and says so
+    var v = st[c.key], tm = c.seg.querySelector('.tm');
+    paint(c.seg, v === null ? 0 : v);
+    if (tm) tm.textContent = v === null ? 'Not yet used' : '2d 23h';
+  }
   function paint(seg, p) {
     seg.setAttribute('data-s', status(p));
     seg.querySelector('.bar i').style.setProperty('--v', p.toFixed(1));
@@ -419,7 +470,14 @@
   }
   function msgsLeft() { return Math.max(0, Math.floor((100 - st.s) / (MODELS[st.model].s + extras()))); }
   function render() {
-    paint(segS, st.s); paint(segW, st.w); paint(segO, st.o);
+    if (typeof hideTip === 'function') hideTip();             // a card for a bar that is being redrawn would be left hanging
+    paint(segS, st.s); paint(segW, st.w);
+    CAPS.forEach(paintCap);
+    CAPS.forEach(function (c) { c.seg.hidden = st.free; });
+    planBtns.forEach(function (b, i) {
+      var on = (i === 0) === st.free;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    });
     paintTokens();
 
     if (st.s >= 100) limitSeg.textContent = 'limit reached';
@@ -435,6 +493,72 @@
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     sendEl.setAttribute('aria-disabled', blocked() ? 'true' : 'false');
+  }
+
+  /* ---- hover card: what the extension shows when you hover a bar or the token counter ---- */
+  var tip = document.createElement('div');
+  tip.className = 'stage-tip'; tip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(tip);
+  var brandImg = stage.querySelector('.brand img');
+  var tipTimer;
+  function hideTip() { clearTimeout(tipTimer); tip.style.opacity = '0'; }
+  function showTip(el, title, lines) {
+    tip.innerHTML = '';
+    var h = document.createElement('div'); h.className = 'h';
+    if (brandImg) { var im = document.createElement('img'); im.src = brandImg.getAttribute('src'); im.alt = ''; h.appendChild(im); }
+    h.appendChild(document.createTextNode('Claudometer')); tip.appendChild(h);
+    var t = document.createElement('div'); t.className = 't'; t.textContent = title; tip.appendChild(t);
+    lines.forEach(function (text) { var l = document.createElement('div'); l.className = 'l'; l.textContent = text; tip.appendChild(l); });
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight;
+    var left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 10));
+    var strip = stage.querySelector('.strip');                // above the whole strip, so it never covers the logo or the token counter
+    var top = Math.min(r.top, strip ? strip.getBoundingClientRect().top : r.top) - hgt - 8;
+    if (top < 10) top = r.bottom + 10;                        // no room above: go below
+    tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.style.opacity = '1';
+  }
+  function bindTip(el, build) {
+    var press;
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') { var c = build(); showTip(el, c[0], c[1]); } });
+    el.addEventListener('pointerleave', hideTip);
+    el.addEventListener('pointerdown', function (e) {         // phones: press and hold
+      if (e.pointerType !== 'touch') return;
+      clearTimeout(press); press = setTimeout(function () { var c = build(); showTip(el, c[0], c[1]); tipTimer = setTimeout(hideTip, 3000); }, 450);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, function () { clearTimeout(press); }); });
+  }
+  var text = function (id) { var n = document.getElementById(id); return n ? n.textContent : ''; };
+  var pct = function (v) { return Math.round(v) + '%'; };
+  // the same rule and wording as the extension: an even pace only means something once a quarter of the window has gone
+  var pace = function (v, even) {
+    if (even >= 25 && v < 100) return (v > even ? 'Ahead of' : 'Within') + ' an even pace (' + even + '% by now)';
+    return 'Even pace to the reset: ' + even + '% by now';
+  };
+  bindTip(segS, function () {
+    var lines = [];
+    if (st.s < 100) lines.push('At this pace: limit at ~' + text('mockLimit') + ' (resets ' + text('mockReset') + ')');
+    lines.push(msgsSeg.textContent.trim() + ': Estimated from your last 5 messages; varies with model and length');
+    lines.push(pace(st.s, 53));
+    return ['Session: ' + pct(st.s) + ' used, resets in 2h 23m (' + text('mockReset') + ')', lines];
+  });
+  bindTip(segW, function () {
+    return ['Weekly: ' + pct(st.w) + ' used, resets in 2d 23h (' + text('mockWReset') + ')', [pace(st.w, 57)]];
+  });
+  CAPS.forEach(function (c) {
+    bindTip(c.seg, function () {
+      var v = st[c.key];
+      return v === null ? [c.name + ': 0% used', ['Not yet used']] : [c.name + ': ' + pct(v) + ' used, resets in 2d 23h (' + text('mockWReset') + ')', []];
+    });
+  });
+  if (hasTokens) {
+    var sizeCard = function () {
+      return ['Conversation size', [
+        'Approximate tokens (excludes system prompt).',
+        'Uses a generic tokenizer, may differ from Claude\u2019s count.',
+        'Becomes invalid after context compaction.',
+        'Bar scale: 200k tokens (Claude\u2019s maximum context length, will compact before then).'
+      ]];
+    };
+    bindTip(tkEl, sizeCard); bindTip(tokBar, sizeCard);
   }
 
   render();   // identical to the static mock until the visitor does something

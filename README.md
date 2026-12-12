@@ -4,7 +4,12 @@
 
 A browser extension that shows your claude.ai usage limits, the token count of the current chat and the prompt cache timer.
 
-<img src="screenshot.webp" alt="main">
+<p align="center">
+  <img src="docs/img/usage-strip-free.svg" width="95%" alt="Usage strip on the free plan: token count, cache timer, session and weekly bars">
+  &nbsp;
+  <img src="docs/img/usage-strip-paid.svg" width="95%" alt="Usage strip on a paid plan: token count, cache timer, session, weekly and model cap bars">
+</p>
+
 <p align="center">
   <img src="docs/img/popup-light.png" width="300" alt="Popup, light mode">
   &nbsp;

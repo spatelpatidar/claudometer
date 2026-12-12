@@ -530,6 +530,9 @@
       }
     }
   },
+  "forecastWaiting": {
+    "message": "At this pace: not enough history yet to tell"
+  },
   "forecastAt": {
     "message": "At this pace: limit at ~$P1$",
     "placeholders": {
@@ -546,6 +549,9 @@
       }
     }
   },
+  "barForecastWaiting": {
+    "message": "limit ~?"
+  },
   "msgsLeft": {
     "message": "≈ $P1$ msgs left",
     "placeholders": {
@@ -554,6 +560,9 @@
       }
     }
   },
+  "msgsLeftWaitingShort": {
+    "message": "≈ ? msgs left"
+  },
   "msgsLeftTitle": {
     "message": "Estimated from your last $P1$ messages; varies with model and length",
     "placeholders": {
@@ -561,6 +570,9 @@
         "content": "$1"
       }
     }
+  },
+  "msgsLeftWaiting": {
+    "message": "Msgs left: not enough replies in this session yet to estimate"
   },
   "paceEven": {
     "message": "Even pace to the reset: $P1$% by now",
