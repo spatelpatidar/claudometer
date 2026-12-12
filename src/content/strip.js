@@ -154,7 +154,7 @@
 		.usage[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
 		.usage[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.usage > .note { grid-column: 1 / -1; white-space: normal; }
-		.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; white-space: nowrap; }
+		.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; white-space: nowrap; cursor: help; }
 		.label, .reset, .note { color: var(--dim); }
 		.track { position: relative; flex: 1 1 48px; min-width: 32px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
 		.fill { display: block; height: 100%; border-radius: 2px; }
@@ -273,6 +273,8 @@
 			this.noticeResize?.disconnect();
 			this.layoutResize?.disconnect();
 			this._watched = null;
+			this._tipEl?.remove();
+			this._tipEl = null;
 			if (typeof removeEventListener === 'function') removeEventListener('resize', this._onWindowResize);
 			this._unmount();
 		}
@@ -491,10 +493,31 @@
 			return '';
 		}
 
+		// Hovering (or long-pressing on a phone) shows the same card as the token counter, not the browser's
+		// plain tooltip. One card is shared by every element of the strip. Without the card (CC.tooltip is
+		// defined by ui.js), the browser's own tooltip is used so nothing is lost.
+		_bindTip(node, title, lines = [], fallback = '') {
+			const tt = CC.tooltip;
+			if (!tt?.bind || !tt?.make) {
+				node.title = fallback || [title, ...lines].filter(Boolean).join('\n');
+				return;
+			}
+			tt.bind(
+				node,
+				() => {
+					this._tipEl = this._tipEl || tt.make('', ' ');
+					this._tipEl.ccSetTitle(title);
+					this._tipEl.ccSetText(lines.join('\n'));
+					return this._tipEl;
+				},
+				{ topOffset: 8 }
+			);
+		}
+
 		_brand() {
 			const node = el('span', 'brand');
 			const title = 'Claudometer: open details';
-			node.title = title;
+			this._bindTip(node, 'Open details', [], title);
 			node.setAttribute('role', 'button');
 			node.setAttribute('tabindex', '0');
 			node.setAttribute('aria-label', title);
@@ -592,11 +615,11 @@
 
 		_sessionExtras(session) {
 			const now = Date.now();
-			let extraTitle = '';
+			const extraLines = [];
 			const notes = [];
 			const forecast = this._forecastFor(session, now);
 			if (forecast) {
-				extraTitle = `\n${msg('forecastLine', clock(forecast.eta), clock(forecast.reset))}`;
+				extraLines.push(msg('forecastLine', clock(forecast.eta), clock(forecast.reset)));
 				if (forecast.eta - now <= FORECAST_SHORT_MS) {
 					const note = el('span', 'note', msg('barForecastShort', clock(forecast.eta)));
 					note.append(el('span', 'clock', ` (${until(forecast.eta)})`));
@@ -605,22 +628,21 @@
 			}
 			const left = this._msgLeftFor(session, now);
 			if (left) {
-				const note = el('span', 'note', msg('msgsLeft', left.n));
-				note.title = msg('msgsLeftTitle', left.basedOn);
-				notes.push(note);
+				notes.push(el('span', 'note', msg('msgsLeft', left.n)));
+				extraLines.push(`${msg('msgsLeft', left.n)}: ${msg('msgsLeftTitle', left.basedOn)}`);
 			}
-			return { extraTitle, notes };
+			return { extraLines, notes };
 		}
 
-		_segment(label, b, { withClock = false, extraTitle = '', notes = [], pace = null } = {}) {
+		_segment(label, b, { withClock = false, extraLines = [], notes = [], pace = null } = {}) {
 			const pct = Math.min(100, Math.max(0, Math.round(b.percentage)));
 			const reset = b.resetTime ? until(b.resetTime) : '';
 			const seg = el('span', 'seg');
-			const paceLine = pace === null ? '' : `\n${paceTitle(b, pace)}`;
-			seg.title =
-				(reset ? msg('barTitleReset', label, pct, countdown(b.resetTime)) : msg('barTitle', label, pct)) +
-				extraTitle +
-				paceLine;
+			// What the hover card says: the reading first, then what is known about this bar.
+			const head = reset ? msg('barTitleReset', label, pct, countdown(b.resetTime)) : msg('barTitle', label, pct);
+			const lines = [...extraLines];
+			if (pace !== null) lines.push(paceTitle(b, pace));
+			this._bindTip(seg, head, lines);
 			const track = el('span', 'track');
 			const fill = el('span', 'fill');
 			fill.style.width = `${pct}%`;
@@ -645,6 +667,8 @@
 
 		render() {
 			if (!this.root || !this.host?.isConnected) return;
+			// The bars are replaced below, so a card for one of them would be left hanging.
+			if (this._tipEl) this._tipEl.style.opacity = '0';
 			const session = bucket(this.usage.session);
 			const weekly = bucket(this.usage.weekly);
 			const x = this.extras;
@@ -690,7 +714,7 @@
 					const notes = (c) => (c.unused ? [el('span', 'note', msg('notYetUsed'))] : []);
 					let anchor = [...usage.querySelectorAll('.seg')].pop();
 					for (const c of caps) {
-						const seg = this._segment(c.label, c.b, { notes: notes(c) });
+						const seg = this._segment(c.label, c.b, { notes: notes(c), extraLines: c.unused ? [msg('notYetUsed')] : [] });
 						anchor.after(seg);
 						anchor = seg;
 					}
