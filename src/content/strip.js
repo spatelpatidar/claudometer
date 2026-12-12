@@ -28,7 +28,6 @@
 	const WARN_AT_DEFAULT = 80; // matches NOTIF_DEFAULTS.warnAt in background.js
 	const SAME_WINDOW_MS = 60 * 1000;
 	const FORECAST_MAX_AGE_MS = 30 * 60 * 1000;
-	const FORECAST_SHORT_MS = 60 * 60 * 1000;
 	const SESSION_SPAN_MS = 5 * 60 * 60 * 1000;
 	const WEEKLY_SPAN_MS = 7 * 24 * 60 * 60 * 1000;
 	const PACE_AHEAD_FROM = 25; // % of the window gone
@@ -156,6 +155,7 @@
 		.usage > .note { grid-column: 1 / -1; white-space: normal; }
 		.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; white-space: nowrap; cursor: help; }
 		.label, .reset, .note { color: var(--dim); }
+		.note.waiting { opacity: 0.7; }
 		.track { position: relative; flex: 1 1 48px; min-width: 32px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
 		.fill { display: block; height: 100%; border-radius: 2px; }
 		.tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text); }
@@ -677,11 +677,10 @@
 			const forecast = this._forecastFor(session, now);
 			if (forecast) {
 				extraLines.push(msg('forecastLine', clock(forecast.eta), clock(forecast.reset)));
-				if (forecast.eta - now <= FORECAST_SHORT_MS) {
-					const note = el('span', 'note', msg('barForecastShort', clock(forecast.eta)));
-					note.append(el('span', 'clock', ` (${until(forecast.eta)})`));
-					notes.push(note);
-				}
+				// always shown when there is a forecast, however far away: "limit ~12:08 PM (39m)"
+				const note = el('span', 'note', msg('barForecastShort', clock(forecast.eta)));
+				note.append(el('span', 'clock', ` (${until(forecast.eta)})`));
+				notes.push(note);
 			}
 			const left = this._msgLeftFor(session, now);
 			if (left) {
@@ -692,9 +691,17 @@
 			// messages-left estimate yet (a new session has no history, and so does a free account before
 			// its first reply), the card says so instead of leaving the line out. These only go in the card,
 			// not in the bar, and only while the session is not full.
+			// The same two notes sit under the bar, as short placeholders ("limit ~?", "≈ ? msgs left"),
+			// so the bar looks the same with and without data and the card explains them.
 			if (Number(session?.percentage) < 100) {
-				if (!forecast) extraLines.unshift(msg('forecastWaiting'));
-				if (!left) extraLines.push(msg('msgsLeftWaiting'));
+				if (!forecast) {
+					extraLines.unshift(msg('forecastWaiting'));
+					notes.unshift(el('span', 'note waiting', msg('barForecastWaiting')));
+				}
+				if (!left) {
+					extraLines.push(msg('msgsLeftWaiting'));
+					notes.push(el('span', 'note waiting', msg('msgsLeftWaitingShort')));
+				}
 			}
 			return { extraLines, notes };
 		}

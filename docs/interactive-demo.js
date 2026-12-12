@@ -2,6 +2,8 @@
  * Interactive demo for the usage-strip mock ("What the colors mean" section).
  *
  * Visitors can play with it:
+ *   - Free plan / Paid plan pill (Paid by default). Free shows only the session and
+ *     weekly bars and the token counter; the model cap bars are hidden.
  *   - "+" menu: attach a file, turn on Web search, turn on Extended thinking
  *   - Manual / Auto permission mode. Manual: Claude asks "Allow / Deny" before it
  *     acts. Auto: Claude goes ahead without asking.
@@ -9,7 +11,7 @@
  *   - type a message and press Send (or Enter): session, weekly and Opus-weekly
  *     usage go up, the bars change colour at 50% / 80%, and the limit forecast and
  *     "msgs left" update. Tools and attachments make a message cost more.
- *   - this demo is a paid plan, so the strip has a bar for every model cap (Fable 5,
+ *   - on the paid plan the strip has a bar for every model cap (Fable 5,
  *     Opus, Sonnet, Claude Design), used or not. A cap nobody has used yet is 0% and
  *     says "Not yet used"; sending with a model raises that model's cap. Haiku has
  *     no weekly cap of its own, and nothing raises Claude Design.
@@ -73,7 +75,7 @@
   var CONTEXT = 200000;                                       // the context window the token bar is measured against
   var CACHE_TTL = 300;                                        // seconds the prompt cache stays warm after a message
   var START = { s: 42, w: 63, f: null, o: 88, n: 41, d: null, tokens: 21328, cache: 222 };    // same numbers as the static mock
-  var st = { s: START.s, w: START.w, f: START.f, o: START.o, n: START.n, d: START.d, tokens: START.tokens, cache: START.cache, model: SONNET, auto: false, search: false, think: false, files: [], pending: false };
+  var st = { s: START.s, w: START.w, f: START.f, o: START.o, n: START.n, d: START.d, tokens: START.tokens, cache: START.cache, model: SONNET, auto: false, search: false, think: false, files: [], pending: false, free: false };
 
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var status = function (p) { p = Math.round(p); return p >= 80 ? 'crit' : p >= 50 ? 'warn' : 'safe'; };
@@ -88,6 +90,10 @@
   /* ---------- styles (interaction affordances only) ---------- */
   var css = document.createElement('style');
   css.textContent =
+    '.stage .seg[hidden]{display:none}' +
+    /* phones: two pills share the row, so drop the decorative icons and let the row wrap if it still does not fit */
+    '@media (max-width:560px){html .stage .c-right{flex-wrap:wrap}html .stage .c-model>svg:first-child,html .stage .c-btn[title="Voice input"]{display:none}}' +
+    '@media (max-width:420px){html .stage .c-mode span{padding:3px 5px}html .stage .c-right,html .stage .c-bar{gap:3px}html .stage .c-model{font-size:10.5px}}' +
     '.stage .composer{position:relative}' +
     '.stage .c-text{outline:none;cursor:text;word-break:break-word;white-space:pre-wrap}' +
     '.stage .c-text:empty::before{content:attr(data-ph)}' +
@@ -151,6 +157,26 @@
   live.className = 'c-sr'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
   stage.appendChild(live);
   var say = function (m) { live.textContent = ''; setTimeout(function () { live.textContent = m; }, 30); };
+
+  /* ---------- Free / Paid plan pill (Paid is the default) ---------- */
+  var planEl = document.createElement('span');
+  planEl.className = 'c-mode c-plan';                         // same look and sizes as Manual / Auto
+  planEl.setAttribute('role', 'radiogroup'); planEl.setAttribute('aria-label', 'Plan');
+  var planBtns = ['Free', 'Paid'].map(function (label, i) {
+    var o = document.createElement('span');
+    o.textContent = label; o.setAttribute('role', 'radio'); o.setAttribute('title', label + ' plan');
+    o.addEventListener('click', function () { setFree(i === 0); });
+    o.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFree(i === 0); }
+      else if (/^Arrow/.test(e.key)) { e.preventDefault(); setFree(!st.free); planBtns[st.free ? 0 : 1].focus(); }
+    });
+    planEl.appendChild(o); return o;
+  });
+  modeEl.parentNode.insertBefore(planEl, modeEl);             // inside the chat box, next to Manual / Auto
+  function setFree(on) {
+    st.free = on; closeAll(); closeAsk(); render();
+    say(on ? 'Free plan. Showing session, weekly and tokens.' : 'Paid plan. Model caps are shown too.');
+  }
 
   /* ---------- text field: real editing, placeholder identical to the original ---------- */
   txt.setAttribute('data-ph', (txt.textContent || 'Reply to Claude...').trim());
@@ -395,9 +421,9 @@
     var m = MODELS[st.model], x = extras();
     st.s = clamp(st.s + m.s + x, 0, 100);
     st.w = clamp(st.w + m.w + x * 0.1, 0, 100);
-    if (m.f) st.f = clamp((st.f || 0) + m.f, 0, 100);
-    if (m.o) st.o = clamp(st.o + m.o, 0, 100);
-    if (m.n) st.n = clamp(st.n + m.n, 0, 100);
+    if (!st.free && m.f) st.f = clamp((st.f || 0) + m.f, 0, 100);
+    if (!st.free && m.o) st.o = clamp(st.o + m.o, 0, 100);
+    if (!st.free && m.n) st.n = clamp(st.n + m.n, 0, 100);
     st.tokens = clamp(st.tokens + m.t + extraTokens() + txt.textContent.trim().length * 3, 0, CONTEXT);
     st.cache = CACHE_TTL;                                     // a new message warms the cache again
     txt.innerHTML = ''; txt.classList.remove('has');
@@ -411,7 +437,7 @@
 
   /* ---------- paint the strip from the state ---------- */
   function capSummary() {                                     // for the screen reader: the model caps that have been used
-    return CAPS.filter(function (c) { return st[c.key] !== null; })
+    return CAPS.filter(function (c) { return !st.free && st[c.key] !== null; })
       .map(function (c) { return ', ' + c.name.toLowerCase() + ' ' + Math.round(st[c.key]) + ' percent'; }).join('');
   }
   function paintCap(c) {                                      // a cap nobody has used yet is 0% and says so
@@ -447,6 +473,11 @@
     if (typeof hideTip === 'function') hideTip();             // a card for a bar that is being redrawn would be left hanging
     paint(segS, st.s); paint(segW, st.w);
     CAPS.forEach(paintCap);
+    CAPS.forEach(function (c) { c.seg.hidden = st.free; });
+    planBtns.forEach(function (b, i) {
+      var on = (i === 0) === st.free;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    });
     paintTokens();
 
     if (st.s >= 100) limitSeg.textContent = 'limit reached';

@@ -169,20 +169,21 @@ test('S07 forecast and messages left show while they describe this session windo
 	assert.match(hover(env, env.segs()[0]).lines.join('\n'), /At this pace: limit at ~/);
 });
 
-test('S08 a forecast or estimate for another window, or an old one, is not shown', () => {
+const REAL_NOTES = /limit ~\d|≈ \d+ msgs left/;
+test('S08 a forecast or estimate for another window, or an old one, is not shown (the placeholders stand in)', () => {
 	const usage = { session: win(42, 2 * HOUR), weekly: win(63, 3 * DAY) };
 	// another window (reset time 10 minutes off)
 	let env = started({}, usage, {
 		forecast: { at: START, session: { eta: START + 30 * MIN, reset: START + 2 * HOUR + 10 * MIN } },
 		msgLeft: { n: 14, reset: START + 2 * HOUR + 10 * MIN, basedOn: 8 }
 	});
-	assert.doesNotMatch(env.text(), /limit ~|msgs left/);
+	assert.doesNotMatch(env.text(), REAL_NOTES);
 	// a forecast older than half an hour
 	env = started({}, usage, { forecast: { at: START - 40 * MIN, session: { eta: START + 30 * MIN, reset: START + 2 * HOUR } } });
-	assert.doesNotMatch(env.text(), /limit ~/);
+	assert.doesNotMatch(env.text(), /limit ~\d/);
 	// an ETA already past
 	env = started({}, usage, { forecast: { at: START, session: { eta: START - MIN, reset: START + 2 * HOUR } } });
-	assert.doesNotMatch(env.text(), /limit ~/);
+	assert.doesNotMatch(env.text(), /limit ~\d/);
 });
 
 test('S09 a per-model cap shows when it is the tightest weekly window at or past the warning level', () => {
@@ -537,6 +538,31 @@ test('S25a the card is placed above the whole strip, and below the bar when ther
 	session.getBoundingClientRect = () => ({ left: 100, top: 50, right: 200, bottom: 70, width: 100, height: 20 });
 	fire(session, 'pointerenter');
 	assert.equal(card.style.top, '80px', 'below the bar');
+});
+
+test('S07a the limit and messages-left notes are always under the session bar, like on the website', () => {
+	const usage = { session: win(42, 4 * HOUR), weekly: win(63, 3 * DAY) };
+	// a forecast that is hours away is shown too, not only one under an hour
+	let env = started({}, usage, {
+		forecast: { at: START, session: { eta: START + 3 * HOUR, reset: START + 4 * HOUR } },
+		msgLeft: { n: 14, reset: START + 4 * HOUR, basedOn: 5 }
+	});
+	assert.match(env.segs()[0].textContent, /limit ~\d.*\(3h 0m\).*≈ 14 msgs left/);
+	// with no data they are still there, as short placeholders
+	env = started({}, usage);
+	assert.match(env.segs()[0].textContent, /limit ~\?.*≈ \? msgs left/);
+	assert.doesNotMatch(env.segs()[1].textContent, /limit|msgs left/, 'only the session bar has them');
+	// one known, one not: the order stays
+	env = started({}, usage, { msgLeft: { n: 9, reset: START + 4 * HOUR, basedOn: 5 } });
+	assert.match(env.segs()[0].textContent, /limit ~\?.*≈ 9 msgs left/);
+});
+
+test('S07b no placeholders when they cannot apply', () => {
+	// a full session, and a spent weekly limit (the session drops them)
+	let env = started({}, { session: win(100, HOUR), weekly: win(63, 3 * DAY) });
+	assert.doesNotMatch(env.text(), /limit ~|msgs left/);
+	env = started({}, { session: win(40, 2 * HOUR), weekly: win(100, 2 * DAY) });
+	assert.doesNotMatch(env.text(), /limit ~|msgs left/);
 });
 
 test('S25g the session card always has the website\'s lines, in the same order', () => {

@@ -549,6 +549,9 @@
       }
     }
   },
+  "barForecastWaiting": {
+    "message": "limit ~?"
+  },
   "msgsLeft": {
     "message": "≈ $P1$ msgs left",
     "placeholders": {
@@ -556,6 +559,9 @@
         "content": "$1"
       }
     }
+  },
+  "msgsLeftWaitingShort": {
+    "message": "≈ ? msgs left"
   },
   "msgsLeftTitle": {
     "message": "Estimated from your last $P1$ messages; varies with model and length",
