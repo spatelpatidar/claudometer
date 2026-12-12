@@ -229,7 +229,7 @@ html.dark .stage{
 .stage .tail .tk,.stage .tail .cache{white-space:nowrap}
 .stage .tail .cache b{font-weight:600;color:var(--mock-ink);font-variant-numeric:tabular-nums}
 .stage .tail .cache[hidden]{display:none}
-.stage .usage{grid-area:usage;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px 28px;align-items:start;min-width:0}
+.stage .usage{grid-area:usage;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;align-items:start;min-width:0}   /* paid plan: session, weekly and a bar for every model cap, in a 3 x 2 grid */
 .stage .seg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 .stage .seg .tm,.stage .seg .note{white-space:nowrap}
 .stage .bar{position:relative;flex:1 1 56px;min-width:40px;height:7px;border-radius:4px;background:var(--mock-track)}
@@ -238,6 +238,10 @@ html.dark .stage{
 .stage .tbar{flex:none;width:72px}   /* the token bar: same track and colors, shows how full the conversation is */
 .stage .tbar[hidden]{display:none}
 .stage .pct{flex:none;font-weight:700;color:var(--t);font-variant-numeric:tabular-nums}
+/* small tablet windows: two bars side by side */
+@container (max-width:720px){
+  .stage .usage{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* narrow demo box (phones): icon-only logo, bars stacked full width */
 @container (max-width:400px){
   .stage .brand .name{display:none}
@@ -502,9 +506,21 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
           <span class="bar"><i style="--v:63;--d:.25s"></i><b style="--p:57"></b></span>
           <span class="pct">63%</span><span class="tm">2d 23h (<span id="mockWReset">Mon 3:12 PM</span>)</span></span>
 
-        <span class="seg seg-w" data-s="crit"><span class="lbl">Opus weekly</span>
-          <span class="bar"><i style="--v:88;--d:.4s"></i></span>
-          <span class="pct">88%</span><span class="tm">2d 23h (<span id="mockOReset">Mon 3:12 PM</span>)</span></span>
+        <span class="seg seg-m" id="mockCapFable" data-s="safe"><span class="lbl">Fable 5 weekly</span>
+          <span class="bar"><i style="--v:0;--d:.4s"></i></span>
+          <span class="pct">0%</span><span class="tm">Not yet used</span></span>
+
+        <span class="seg seg-m" id="mockCapOpus" data-s="crit"><span class="lbl">Opus weekly</span>
+          <span class="bar"><i style="--v:88;--d:.5s"></i></span>
+          <span class="pct">88%</span><span class="tm">2d 23h</span></span>
+
+        <span class="seg seg-m" id="mockCapSonnet" data-s="safe"><span class="lbl">Sonnet weekly</span>
+          <span class="bar"><i style="--v:41;--d:.6s"></i></span>
+          <span class="pct">41%</span><span class="tm">2d 23h</span></span>
+
+        <span class="seg seg-m" id="mockCapDesign" data-s="safe"><span class="lbl">Claude Design</span>
+          <span class="bar"><i style="--v:0;--d:.7s"></i></span>
+          <span class="pct">0%</span><span class="tm">Not yet used</span></span>
       </div>
     </div>
     <div class="composer" aria-hidden="true">
@@ -537,7 +553,7 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
       <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         <h3>Usage bar above the chat box</h3><p>Session (5 hour) and weekly bars with reset countdowns, a pace marker, a limit forecast and a messages-left estimate, right where you type.</p></div>
       <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg></div>
-        <h3>Toolbar badge and popup</h3><p>The session percentage sits on the toolbar icon. The popup adds per-model weekly caps (Fable, Opus, Sonnet, Design), your plan and extra credits.</p></div>
+        <h3>Toolbar badge and popup</h3><p>The session percentage sits on the toolbar icon. The popup adds per-model weekly caps (Fable, Opus, Sonnet, Design), your plan and extra credits. On a paid plan the strip also has a bar for each of those caps, used or not. The Free plan keeps it to session, weekly and the token counter.</p></div>
       <div class="card reveal"><div class="ico"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
         <h3>Status colours</h3><p>Green under 50%, orange from 50%, red from 80%, with a flame when you are on course to hit the limit early.</p>
         <div class="pills"><span class="pill g">Safe</span><span class="pill o">Warning</span><span class="pill r">Critical</span></div></div>
@@ -849,7 +865,6 @@ footer small{display:block;color:var(--faint);font-size:13px;margin-top:12px}
     document.getElementById('mockReset').textContent = fmt(2 * 60 + 23);
     document.getElementById('mockLimit').textContent = fmt(39);
     document.getElementById('mockWReset').textContent = fmtDay(2 * 1440 + 23 * 60);
-    document.getElementById('mockOReset').textContent = fmtDay(2 * 1440 + 23 * 60);
   } catch (e) {}
 })();
 </script>

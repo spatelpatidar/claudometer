@@ -9,6 +9,10 @@
  *   - type a message and press Send (or Enter): session, weekly and Opus-weekly
  *     usage go up, the bars change colour at 50% / 80%, and the limit forecast and
  *     "msgs left" update. Tools and attachments make a message cost more.
+ *   - this demo is a paid plan, so the strip has a bar for every model cap (Fable 5,
+ *     Opus, Sonnet, Claude Design), used or not. A cap nobody has used yet is 0% and
+ *     says "Not yet used"; sending with a model raises that model's cap. Haiku has
+ *     no weekly cap of its own, and nothing raises Claude Design.
  *   - the token counter at the top right grows with every message. Its small bar
  *     is green under 50% of the context, amber from 50% and red from 80%, like the
  *     usage bars, and the "cached for" timer restarts at 5:00 and counts down.
@@ -42,24 +46,34 @@
   var cacheWrap = document.getElementById('mockCacheWrap');
   var cacheEl   = document.getElementById('mockCache');
   var hasTokens = !!(tkEl && tokBar && cacheWrap && cacheEl);
-  if (!composer || !txt || !modeEl || !modelEl || !sendEl || btns.length < 2 || !segS || weekly.length < 2 || !limitNode) return;
+  if (!composer || !txt || !modeEl || !modelEl || !sendEl || btns.length < 2 || !segS || weekly.length < 1 || !limitNode) return;
   var plusEl = btns[0], micEl = btns[1];
-  var segW = weekly[0], segO = weekly[1];
+  var segW = weekly[0];
+  var CAPS = [                                                // the model bars, in the extension's order
+    { key: 'f', name: 'Fable 5 weekly', seg: document.getElementById('mockCapFable') },
+    { key: 'o', name: 'Opus weekly',    seg: document.getElementById('mockCapOpus') },
+    { key: 'n', name: 'Sonnet weekly',  seg: document.getElementById('mockCapSonnet') },
+    { key: 'd', name: 'Claude Design',  seg: document.getElementById('mockCapDesign') }
+  ];
+  if (CAPS.some(function (c) { return !c.seg; })) return;
   var limitSeg = limitNode.parentNode;
   var msgsSeg = limitSeg.nextElementSibling;
 
   /* ---------- demo numbers (not real limits) ---------- */
   var MODELS = [
-    { name: 'Opus 5.5',   hint: 'Most capable', s: 9,   w: 1.2, o: 1.5, t: 14000 },   // session %, weekly %, Opus-weekly %, tokens per message
-    { name: 'Sonnet 5.5', hint: 'Balanced',     s: 4,   w: 0.6, o: 0,   t: 9000 },
-    { name: 'Haiku 5.5',  hint: 'Fastest',      s: 1.5, w: 0.2, o: 0,   t: 5000 }
+    // session %, weekly %, Fable / Opus / Sonnet weekly % per message, tokens per message
+    { name: 'Fable 5',    hint: 'Most powerful', s: 12,  w: 1.8, f: 3.5, o: 0,   n: 0,   t: 18000 },
+    { name: 'Opus 5.5',   hint: 'Most capable',  s: 9,   w: 1.2, f: 0,   o: 1.5, n: 0,   t: 14000 },
+    { name: 'Sonnet 5.5', hint: 'Balanced',      s: 4,   w: 0.6, f: 0,   o: 0,   n: 4.5, t: 9000 },
+    { name: 'Haiku 5.5',  hint: 'Fastest',       s: 1.5, w: 0.2, f: 0,   o: 0,   n: 0,   t: 5000 }    // Haiku has no weekly cap of its own
   ];
+  var SONNET = 2;                                             // the model the demo starts on
   var EXTRA = { search: 2, think: 3, file: 1.5 };             // extra session % per message
   var EXTRA_TOKENS = { search: 15000, think: 25000, file: 30000 };   // extra tokens per message
   var CONTEXT = 200000;                                       // the context window the token bar is measured against
   var CACHE_TTL = 300;                                        // seconds the prompt cache stays warm after a message
-  var START = { s: 42, w: 63, o: 88, tokens: 21328, cache: 222 };    // same numbers as the static mock
-  var st = { s: START.s, w: START.w, o: START.o, tokens: START.tokens, cache: START.cache, model: 1, auto: false, search: false, think: false, files: [], pending: false };
+  var START = { s: 42, w: 63, f: null, o: 88, n: 41, d: null, tokens: 21328, cache: 222 };    // same numbers as the static mock
+  var st = { s: START.s, w: START.w, f: START.f, o: START.o, n: START.n, d: START.d, tokens: START.tokens, cache: START.cache, model: SONNET, auto: false, search: false, think: false, files: [], pending: false };
 
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var status = function (p) { p = Math.round(p); return p >= 80 ? 'crit' : p >= 50 ? 'warn' : 'safe'; };
@@ -381,19 +395,30 @@
     var m = MODELS[st.model], x = extras();
     st.s = clamp(st.s + m.s + x, 0, 100);
     st.w = clamp(st.w + m.w + x * 0.1, 0, 100);
+    if (m.f) st.f = clamp((st.f || 0) + m.f, 0, 100);
     if (m.o) st.o = clamp(st.o + m.o, 0, 100);
+    if (m.n) st.n = clamp(st.n + m.n, 0, 100);
     st.tokens = clamp(st.tokens + m.t + extraTokens() + txt.textContent.trim().length * 3, 0, CONTEXT);
     st.cache = CACHE_TTL;                                     // a new message warms the cache again
     txt.innerHTML = ''; txt.classList.remove('has');
     st.files = []; renderChips();                             // attachments are used up; tool toggles stay on
     render();
     say((st.auto ? 'Auto mode, sent without asking. ' : 'Allowed. ') + 'Sent with ' + m.name + '. Session ' + Math.round(st.s) +
-        ' percent, weekly ' + Math.round(st.w) + ' percent, Opus weekly ' + Math.round(st.o) + ' percent. About ' + msgsLeft() + ' messages left. ' +
+        ' percent, weekly ' + Math.round(st.w) + ' percent' + capSummary() + '. About ' + msgsLeft() + ' messages left. ' +
         Math.round(st.tokens / 1000) + ' thousand tokens in the chat.');
     txt.focus();
   }
 
   /* ---------- paint the strip from the state ---------- */
+  function capSummary() {                                     // for the screen reader: the model caps that have been used
+    return CAPS.filter(function (c) { return st[c.key] !== null; })
+      .map(function (c) { return ', ' + c.name.toLowerCase() + ' ' + Math.round(st[c.key]) + ' percent'; }).join('');
+  }
+  function paintCap(c) {                                      // a cap nobody has used yet is 0% and says so
+    var v = st[c.key], tm = c.seg.querySelector('.tm');
+    paint(c.seg, v === null ? 0 : v);
+    if (tm) tm.textContent = v === null ? 'Not yet used' : '2d 23h';
+  }
   function paint(seg, p) {
     seg.setAttribute('data-s', status(p));
     seg.querySelector('.bar i').style.setProperty('--v', p.toFixed(1));
@@ -419,7 +444,8 @@
   }
   function msgsLeft() { return Math.max(0, Math.floor((100 - st.s) / (MODELS[st.model].s + extras()))); }
   function render() {
-    paint(segS, st.s); paint(segW, st.w); paint(segO, st.o);
+    paint(segS, st.s); paint(segW, st.w);
+    CAPS.forEach(paintCap);
     paintTokens();
 
     if (st.s >= 100) limitSeg.textContent = 'limit reached';

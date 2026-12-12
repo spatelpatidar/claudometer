@@ -149,7 +149,10 @@
 		.bar.light { --text: #3d3a35; --dim: #7a766f; --track: rgba(0,0,0,0.09); }
 		.bar.stale > * { opacity: 0.6; }
 		/* Session, weekly and the model cap share the row in equal columns, so the bars use the width. */
-		.usage { grid-area: usage; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 6px 16px; align-items: start; min-width: 0; }
+		.usage { grid-area: usage; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px; align-items: start; min-width: 0; }
+		/* How many columns depends on how many bars there are: 2 bars on a free plan, up to 6 on a paid one. */
+		.usage[data-cols="1"] { grid-template-columns: minmax(0, 1fr); }
+		.usage[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.usage > .note { grid-column: 1 / -1; white-space: normal; }
 		.seg { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; white-space: nowrap; }
 		.label, .reset, .note { color: var(--dim); }
@@ -165,10 +168,15 @@
 		/* The token count and cache timer. They wrap inside their own cell and never overlap. */
 		::slotted([slot="tail"]) { grid-area: tail; justify-self: end; min-width: 0; max-width: 100%; text-align: right; }
 
+		/* Small tablet windows: at most two bars side by side. */
+		@container (max-width: 720px) {
+			.usage[data-cols="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		}
+
 		/* Narrow (phones, small tablet windows): icon-only logo, bars stacked full width. */
 		@container (max-width: 400px) {
 			.brand-name { display: none; }
-			.usage { grid-template-columns: 1fr; }
+			.usage, .usage[data-cols="2"], .usage[data-cols="3"] { grid-template-columns: minmax(0, 1fr); }
 		}
 
 		/* Tiny: the token count gets a row of its own, under the logo. */
@@ -188,6 +196,7 @@
 			this.onMountChange = onMountChange || (() => {});
 			this.usage = { session: null, weekly: null };
 			this.extras = {};
+			this._caps = null;
 			this.host = null;
 			this.root = null;
 			this.anchored = null;
@@ -197,12 +206,12 @@
 			this.scheduled = false;
 			this.noticeSeen = new Set();
 			this.noticeResize =
-				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._clearNotice()) : null;
+				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._scheduleClear()) : null;
 			// The chat box or its surroundings changed size (window resized, phone turned, sidebar opened).
 			this.layoutResize =
-				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._clearNotice()) : null;
+				typeof ResizeObserver === 'function' ? new ResizeObserver(() => this._scheduleClear()) : null;
 			this._watched = null;
-			this._onWindowResize = () => this._clearNotice();
+			this._onWindowResize = () => this._scheduleClear();
 			this.observer = null;
 			this.ticker = null;
 		}
@@ -219,7 +228,11 @@
 			});
 			this.observer.observe(document.documentElement, { childList: true, subtree: true });
 			// Countdowns tick without new data.
-			this.ticker = setInterval(() => (this._alive() ? this.render() : this.retire()), 30 * 1000);
+			this.ticker = setInterval(() => {
+				if (!this._alive()) return this.retire();
+				this.render();
+				this._scheduleClear();
+			}, 30 * 1000);
 			// Where claude.ai puts its own text moves with the screen size, without any change to the page.
 			if (typeof addEventListener === 'function') addEventListener('resize', this._onWindowResize);
 			this._ensureMounted();
@@ -234,6 +247,12 @@
 		/** @param {{usage?:object, forecast?:object, msgLeft?:object, plan?:object, authBackoff?:object, fetchFailures?:object, warnAt?:number, paceMarker?:boolean}} extras */
 		setExtras(extras) {
 			this.extras = extras || {};
+			// Replies carry no per-model numbers, so the strip keeps the last full reading to show in
+			// between. Without it the model bars would disappear after every message.
+			const u = this.extras.usage;
+			if (u && u.source !== 'stream') {
+				this._caps = { fable: u.fable, opus: u.opus, sonnet: u.sonnet, design: u.design };
+			}
 			this.render();
 		}
 
@@ -345,7 +364,7 @@
 				this.render();
 			}
 			this._setMounted(true);
-			this._clearNotice();
+			this._scheduleClear();
 		}
 
 		_unmount() {
@@ -354,50 +373,76 @@
 			this._clearNotice();
 		}
 
-		// Text that claude.ai puts over the strip's place, just above the text field, grows or sits
-		// there without being part of the page flow: the usage-limit notice, and on some phone layouts
-		// "Claude is AI and can make mistakes." too. The order on the page is strip, then that text,
-		// then the text field, so while it is there the strip lifts itself clear of it with a bottom
-		// margin. The text is found by where it is, so a new kind of message needs no new selector.
+		// claude.ai puts its own text over the strip's place, just above the text field: the usage-limit
+		// notice, and on some phone layouts "Claude is AI and can make mistakes." too. The order on the
+		// page has to be strip, then that text, then the text field.
+		//
+		// That text is found by what is on the screen, not by where it is in the page's markup: any text
+		// that overlaps the rectangle the strip would have when not lifted. The strip is lifted with a
+		// transform, which works wherever claude.ai anchors the text (a margin only helps when the text
+		// does not move together with the strip).
 		_overhang() {
 			const box = this.anchored;
+			const host = this.host;
 			const out = { nodes: [], lift: 0 };
-			if (!box?.isConnected) return out;
-			const top = box.getBoundingClientRect().top;
-			const hostH = this.host?.getBoundingClientRect?.().height || 24;
-			const take = (node, r) => {
-				out.nodes.push(node);
-				out.lift = Math.max(out.lift, Math.ceil(Math.max(r.height, top - r.top)));
+			if (!box?.isConnected || !host?.isConnected) return out;
+
+			// where the strip sits when it is not lifted
+			const cur = this._lift || 0;
+			const hr = host.getBoundingClientRect();
+			const nat = { top: hr.top + cur, bottom: hr.bottom + cur, left: hr.left, right: hr.right ?? hr.left + hr.width };
+			if (!(hr.height > 0)) return out;
+
+			const within = (node, outer) => {
+				for (let n = node; n; n = n.parentElement) if (n === outer) return true;
+				return false;
 			};
-			const hasText = (node) => !node.hidden && Boolean(node.textContent?.trim());
-			// "Above the box" means its middle is above the box's top edge, so text that dips a few
-			// pixels into the box's border or padding still counts.
-			const above = (r) => (r.top + r.bottom) / 2 <= top;
+			const ownText = (el) =>
+				el.childNodes
+					? [...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())
+					: Boolean(el.textContent?.trim()) && ![...el.children].some((c) => c.textContent?.trim());
+			const overlaps = (r) =>
+				r.width > 0 &&
+				r.height > 0 &&
+				r.height <= 160 &&
+				r.bottom > nat.top + 1 &&
+				r.top < nat.bottom - 1 &&
+				(r.left === undefined || (r.left < nat.right && (r.right ?? r.left + r.width) > nat.left));
 
-			// Inside the chat box but drawn above it.
-			const known = new Set(box.querySelectorAll(NOTICE));
-			for (const node of new Set([...known, ...box.children])) {
-				if (node === this.host || node.hidden || (!known.has(node) && !hasText(node))) continue;
-				const r = node.getBoundingClientRect();
-				if (r.height > 0 && above(r)) take(node, r);
+			// Look through the chat box's surroundings, never through the conversation: the messages scroll
+			// under this area and must not count. Climb while the container is still short, like the
+			// footer that holds the chat box and the text under it.
+			let root = box;
+			for (let i = 0; i < 4; i++) {
+				const up = root.parentElement;
+				if (!up || up === document.body || up.getBoundingClientRect().height > 400) break;
+				root = up;
 			}
-
-			// Next to the chat box, drawn over the strip's place. Things placed in the flow between the
-			// strip and the chat box push the strip up by themselves and are left alone.
-			const between = new Set();
-			for (let n = this.host?.nextElementSibling; n && n !== box; n = n.nextElementSibling) between.add(n);
-			const floating = (node) => ['absolute', 'fixed'].includes(getComputedStyle(node).position);
-			for (const sib of box.parentElement?.children || []) {
-				if (sib === this.host || sib === box) continue;
-				for (const node of [sib, ...sib.children]) {
-					if (node === this.host || !hasText(node)) continue;
-					if (between.has(sib) && !floating(node) && !floating(sib)) continue;
-					const r = node.getBoundingClientRect();
-					// small, just above the box, and reaching into the strip's band
-					if (r.height <= 0 || r.height > 160 || !above(r) || r.top >= top - 1) continue;
-					if (r.bottom > top - hostH + 1) take(node, r);
+			let budget = 1500;
+			let top = Infinity;
+			const walk = (el) => {
+				for (const child of el.children || []) {
+					if (budget-- <= 0) return;
+					if (child === host || child.hidden) continue;
+					if (ownText(child)) {
+						const r = child.getBoundingClientRect();
+						if (overlaps(r)) {
+							// take the whole small banner the text is in, not just the text
+							let outer = child;
+							for (let up = child.parentElement; up && up !== root.parentElement; up = up.parentElement) {
+								const ur = up.getBoundingClientRect();
+								if (within(host, up) || within(box, up) || ur.height > 160 || !(ur.height > 0) || !overlaps(ur)) break;
+								outer = up;
+							}
+							out.nodes.push(outer);
+							top = Math.min(top, outer.getBoundingClientRect().top);
+						}
+					}
+					walk(child);
 				}
-			}
+			};
+			walk(root);
+			if (out.nodes.length) out.lift = Math.min(240, Math.max(0, Math.ceil(nat.bottom - top) + 2));
 			return out;
 		}
 
@@ -408,7 +453,20 @@
 			this.layoutResize.disconnect();
 			this.layoutResize.observe(this.anchored);
 			if (parent) this.layoutResize.observe(parent);
+			if (this.host) this.layoutResize.observe(this.host);
 			this._watched = { box: this.anchored, parent };
+		}
+
+		// Looking at the screen is not free, and the page changes a lot while a reply streams in, so
+		// the checks that come from page changes are folded into one per frame.
+		_scheduleClear() {
+			if (typeof requestAnimationFrame !== 'function') return this._clearNotice();
+			if (this._clearQueued) return;
+			this._clearQueued = true;
+			requestAnimationFrame(() => {
+				this._clearQueued = false;
+				if (this.host) this._clearNotice();
+			});
 		}
 
 		_clearNotice() {
@@ -417,8 +475,10 @@
 			for (const node of nodes) if (!this.noticeSeen.has(node)) this.noticeResize?.observe(node);
 			this.noticeSeen = new Set(nodes);
 			if (!this.host) return;
-			const want = lift ? `${lift}px` : '';
-			if (this.host.style.marginBottom !== want) this.host.style.marginBottom = want;
+			this._lift = lift;
+			const want = lift ? `translateY(-${lift}px)` : '';
+			if (this.host.style.transform !== want) this.host.style.transform = want;
+			if (this.host.style.marginBottom) this.host.style.marginBottom = '';
 		}
 
 		// Background of the nearest real surface: the strip sits in claude.ai's transparent footer,
@@ -466,6 +526,33 @@
 
 		// A per-model cap gets its own segment once it is the tightest weekly window: at or past the
 		// warning threshold and fuller than the weekly limit.
+		// What the strip shows for the per-model weekly caps.
+		//   Paid plans: a bar for every cap, used or not (a cap with no reading yet is 0% and says so).
+		//   Free plan, or a plan the strip cannot tell: unchanged, only the tightest cap that has
+		//   reached the warning level (and replies on the Free plan carry none).
+		_modelCaps(weekly) {
+			const x = this.extras;
+			const plan = x.plan?.label;
+			if (!plan || plan === 'Free') {
+				const cap = x.usage?.source !== 'stream' ? this._tightestCap(weekly) : null;
+				return cap ? [cap] : [];
+			}
+			const usage = x.usage?.source !== 'stream' ? x.usage : this._caps;
+			if (!usage) return [];
+			const names = {
+				fable: msg('fableWeekly'),
+				opus: msg('opusWeekly'),
+				sonnet: msg('sonnetWeekly'),
+				design: 'Claude Design'
+			};
+			return Object.entries(names).map(([key, label]) => {
+				const raw = usage[key];
+				const unused = !raw || !Number.isFinite(raw.percentage);
+				const b = unused ? { percentage: 0, resetTime: null } : (bucket(raw) ?? { percentage: 0, resetTime: null });
+				return { label, b: { ...b, resetTime: unused ? null : (b.resetTime ?? weekly?.resetTime ?? null) }, unused };
+			});
+		}
+
 		_tightestCap(weekly) {
 			const usage = this.extras.usage;
 			const raw = Math.round(Number(this.extras.warnAt));
@@ -598,12 +685,21 @@
 				}
 				usage.append(...segs);
 				if (stale) usage.append(el('span', 'note', msg('barStale')));
-				// Replies on the Free plan carry no per-model caps.
-				const cap = x.usage?.source !== 'stream' ? this._tightestCap(weekly) : null;
-				if (cap) [...usage.querySelectorAll('.seg')].pop().after(this._segment(cap.label, cap.b));
+				const caps = this._modelCaps(weekly);
+				if (caps.length) {
+					const notes = (c) => (c.unused ? [el('span', 'note', msg('notYetUsed'))] : []);
+					let anchor = [...usage.querySelectorAll('.seg')].pop();
+					for (const c of caps) {
+						const seg = this._segment(c.label, c.b, { notes: notes(c) });
+						anchor.after(seg);
+						anchor = seg;
+					}
+				}
 			} else {
 				usage.append(el('span', 'note', free ? msg('barFreeWaiting') : msg('barNotLoaded')));
 			}
+			const bars = usage.querySelectorAll('.seg').length;
+			usage.setAttribute('data-cols', String(bars <= 3 ? Math.max(1, bars) : bars === 4 ? 2 : 3));
 			bar.append(usage);
 
 			const tail = el('slot');

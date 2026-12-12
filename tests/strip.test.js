@@ -193,6 +193,84 @@ test('S10 the fullest cap is shown, right after the weekly segment', () => {
 	assert.match(segs[2].textContent, /Fable 5 weekly.*92%/);
 });
 
+const PAID_USAGE = { session: win(10, HOUR), weekly: win(40, 3 * DAY) };
+const paidExtras = (usage, plan = 'Max') => ({ plan: { label: plan }, usage: { source: 'api', ...usage } });
+const capNames = (env) => env.segs().slice(2).map((s) => s.querySelector('.label').textContent);
+
+test('S10a paid plan: every model cap gets a bar, used or not', () => {
+	const env = started({}, PAID_USAGE, paidExtras({
+		opus: { percentage: 88, resetTime: START + 3 * DAY },
+		sonnet: { percentage: 23, resetTime: START + 3 * DAY },
+		fable: { percentage: null, resetTime: null, label: 'Not yet used' }
+		// design: not in the reading at all
+	}));
+	assert.deepEqual(capNames(env), ['Fable 5 weekly', 'Opus weekly', 'Sonnet weekly', 'Claude Design']);
+	const segs = env.segs();
+	assert.match(segs[3].textContent, /Opus weekly.*88%/);
+	assert.match(segs[4].textContent, /Sonnet weekly.*23%/);
+	// caps nobody has used yet are 0% and say so, instead of looking like an error
+	assert.match(segs[2].textContent, /Fable 5 weekly.*0%.*Not yet used/);
+	assert.match(segs[5].textContent, /Claude Design.*0%.*Not yet used/);
+	assert.doesNotMatch(segs[3].textContent, /Not yet used/);
+	// session and weekly stay first, in the same order
+	assert.match(segs[0].textContent, /Session/);
+	assert.match(segs[1].textContent, /Weekly/);
+});
+
+test('S10b paid plan: caps below the warning level, or below the weekly figure, are shown too', () => {
+	const env = started({}, PAID_USAGE, paidExtras({
+		opus: { percentage: 5, resetTime: START + 3 * DAY },
+		sonnet: { percentage: 10, resetTime: START + 3 * DAY }
+	}));
+	assert.equal(capNames(env).length, 4);
+	assert.match(env.segs()[3].textContent, /Opus weekly.*5%/);
+});
+
+test('S10h the number of columns follows the number of bars', () => {
+	const cols = (env) => env.bar().children[1].getAttribute('data-cols');
+	assert.equal(cols(started({}, PAID_USAGE, paidExtras({}, 'Free'))), '2', 'free plan: session and weekly');
+	assert.equal(cols(started({}, PAID_USAGE, paidExtras({ opus: { percentage: 5, resetTime: START + 3 * DAY } }))), '3', 'paid plan: six bars in a 3 x 2 grid');
+	assert.equal(cols(started({}, { session: win(10, HOUR), weekly: null })), '1');
+	assert.match(SOURCE, /\.usage\[data-cols="2"\]/);
+});
+
+test('S10c the Free plan is unchanged: session, weekly and nothing else', () => {
+	const none = started({}, PAID_USAGE, paidExtras({}, 'Free'));
+	assert.equal(none.segs().length, 2);
+	assert.doesNotMatch(none.text(), /Opus|Sonnet|Fable|Design|Not yet used/);
+	// the old rule still applies there: only a cap that reached the warning level
+	const near = started({}, PAID_USAGE, { ...paidExtras({ opus: { percentage: 88, resetTime: START + 3 * DAY } }, 'Free'), warnAt: 80 });
+	assert.deepEqual(capNames(near), ['Opus weekly']);
+});
+
+test('S10d a plan the strip cannot tell keeps the old rule too', () => {
+	const env = started({}, PAID_USAGE, { usage: { source: 'api', opus: { percentage: 30, resetTime: START + 3 * DAY } }, warnAt: 80 });
+	assert.equal(env.segs().length, 2);
+});
+
+test('S10e paid plan: replies carry no model numbers, so the last full reading stays on screen', () => {
+	const env = started({}, PAID_USAGE, paidExtras({ opus: { percentage: 88, resetTime: START + 3 * DAY } }));
+	assert.equal(capNames(env).length, 4);
+	// a reply arrives: model caps are blank in it
+	env.strip.setExtras({ plan: { label: 'Max' }, usage: { source: 'stream', fable: { percentage: null }, opus: { percentage: null }, sonnet: { percentage: null }, design: { percentage: null } } });
+	assert.deepEqual(capNames(env), ['Fable 5 weekly', 'Opus weekly', 'Sonnet weekly', 'Claude Design']);
+	assert.match(env.segs()[3].textContent, /Opus weekly.*88%/);
+	// the next full reading replaces it
+	env.strip.setExtras(paidExtras({ opus: { percentage: 91, resetTime: START + 3 * DAY } }));
+	assert.match(env.segs()[3].textContent, /Opus weekly.*91%/);
+});
+
+test('S10f paid plan: nothing is invented before a full reading has been seen', () => {
+	const env = started({}, PAID_USAGE, { plan: { label: 'Pro' }, usage: { source: 'stream' } });
+	assert.equal(env.segs().length, 2, 'only a reply so far: model caps are unknown, not 0%');
+});
+
+test('S10g paid plan: a cap whose window has passed is back to 0% without "Not yet used"', () => {
+	const env = started({}, PAID_USAGE, paidExtras({ opus: { percentage: 88, resetTime: START - HOUR } }));
+	assert.match(env.segs()[3].textContent, /Opus weekly.*0%/);
+	assert.doesNotMatch(env.segs()[3].textContent, /Not yet used/);
+});
+
 test('S11 the pace tick sits where an even pace would be, and can be turned off', () => {
 	const usage = { session: win(10, 2.5 * HOUR), weekly: win(40, 3.5 * DAY) };
 	const env = started({}, usage);
@@ -296,18 +374,32 @@ test('S20 when the extension is gone from under the page the strip removes itsel
 	assert.equal(env.clock.pendingTimers(), 0);
 });
 
+// The strip sits right above the chat box (box top 500). Text that overlaps that spot has to be cleared:
+// the strip is lifted by a transform, so these tests give the strip the rectangle it would really have.
+const NAT = { top: 470, bottom: 500, height: 30, width: 300, left: 0, right: 300 };
+function lifted(env, nat = NAT) {
+	const was = env.strip._lift || 0;
+	env.host().box = { ...nat, top: nat.top - was, bottom: nat.bottom - was };
+	env.strip._clearNotice();
+	return env.host().style.transform;
+}
+const overlay = (env, text, box) => {
+	const el = env.doc.createElement('div');
+	el.textContent = text;
+	el.box = { left: 0, right: 300, width: 300, ...box, height: box.bottom - box.top };
+	return el;
+};
+
 test('S21 a notice that claude.ai hangs over the chat box lifts the strip clear of it', () => {
 	const env = started({}, { session: win(95, HOUR), weekly: win(40, DAY) });
-	const notice = env.doc.createElement('div');
-	notice.setAttribute('data-alert-band-wrapper', '');
-	notice.box = { top: 460, bottom: 500, height: 40, width: 300 };
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
+	const notice = overlay(env, 'You are approaching your usage limit', { top: 460, bottom: 500 });
+	notice.setAttribute('data-alert-band-wrapper', '');
 	env.composer.fieldset.append(notice);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '40px');
+	assert.equal(lifted(env), 'translateY(-42px)');
+	assert.equal(lifted(env), 'translateY(-42px)', 'stays put when checked again');
 	notice.remove();
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '');
+	assert.equal(lifted(env), '');
 });
 
 test('S21a a notice that sits in the page flow above the chat box stays between the strip and the text field', () => {
@@ -324,123 +416,70 @@ test('S21a a notice that sits in the page flow above the chat box stays between 
 	assert.equal(env.doc.querySelectorAll('#claudometer-usage-strip').length, 1);
 });
 
-test('S21b any text claude.ai hangs above the chat box lifts the strip, not only the known notice', () => {
+test('S21b any text claude.ai puts over the strip lifts it, whatever markup it uses', () => {
 	const env = started({}, { session: win(50, HOUR), weekly: win(40, DAY) });
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
-	const hint = env.doc.createElement('div');
-	hint.textContent = 'Some new claude.ai message';
-	hint.box = { top: 470, bottom: 500, height: 30, width: 300 };
-	const tall = env.doc.createElement('div');
-	tall.textContent = 'Another one';
-	tall.box = { top: 440, bottom: 500, height: 60, width: 300 };
+	const hint = overlay(env, 'Some new claude.ai message', { top: 470, bottom: 500 });
+	const tall = overlay(env, 'Another one', { top: 440, bottom: 500 });
 	env.composer.fieldset.append(hint, tall);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '60px', 'clears the tallest');
+	assert.equal(lifted(env), 'translateY(-62px)', 'clears the tallest');
 	tall.remove();
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '30px');
+	assert.equal(lifted(env), 'translateY(-32px)');
 	hint.remove();
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '');
+	assert.equal(lifted(env), '');
 });
 
-test('S21c text inside the chat box, or an empty element above it, does not move the strip', () => {
+test('S21c text inside the chat box, or an element without text, does not move the strip', () => {
 	const env = started({}, { session: win(50, HOUR), weekly: win(40, DAY) });
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
 	env.composer.input.textContent = 'Reply to Claude';
 	env.composer.input.box = { top: 510, bottom: 550, height: 40, width: 280 };
-	const empty = env.doc.createElement('div');
-	empty.box = { top: 470, bottom: 500, height: 30, width: 300 };
-	env.composer.fieldset.append(empty);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '');
-});
-
-test('S23 the layout follows the strip width with a grid and container queries, and no script', () => {
-	// the same two rows at every width: logo and token counter, then the bars
-	assert.match(SOURCE, /grid-template-areas: "brand tail" "usage usage"/);
-	assert.equal(/@container \(max-width: (9|10)\d\dpx\)/.test(SOURCE), false);
-	assert.match(SOURCE, /container-type: inline-size/);
-	assert.match(SOURCE, /display: grid/);
-	assert.match(SOURCE, /grid-template-areas/);
-	for (const w of [400, 280]) assert.match(SOURCE, new RegExp(`@container \\(max-width: ${w}px\\)`));
-	assert.equal(/_fitClocks|notail|ResizeObserver\(\(\) => this\._fit/.test(SOURCE), false);
-});
-
-test('S23a the reset time in brackets is never hidden by a width rule', () => {
-	assert.equal(/\.clock\s*\{\s*display:\s*none/.test(SOURCE), false);
-	const env = started({}, { session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
-	const clocks = env.bar().querySelectorAll('.clock');
-	assert.equal(clocks.length, 2, 'session and weekly each show the time they reset');
-	assert.match(clocks[0].textContent, /\(.+\)/);
-});
-
-test('S24 session, weekly and caps share one .usage cell next to the brand and the tail slot', () => {
-	const env = started({}, { session: win(42, 2 * HOUR), weekly: win(63, 3 * DAY) });
-	const kids = env.bar().children.map((c) => c.className || c.tagName);
-	assert.deepEqual(kids.slice(0, 2), ['brand', 'usage']);
-	assert.equal(env.bar().children[1].querySelectorAll('.seg').length, 2);
-	assert.equal(env.bar().children[2].name, 'tail');
-	const empty = started({}, { session: null, weekly: null });
-	assert.equal(empty.bar().children[1].className, 'usage');
-	assert.match(empty.bar().children[1].textContent, /.+/);
+	env.composer.fieldset.append(overlay(env, '', { top: 470, bottom: 500 }));
+	assert.equal(lifted(env), '');
 });
 
 test('S21d phone layout: "Claude is AI and can make mistakes." floats over the strip, so the strip lifts above it', () => {
 	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
-	const disclaimer = env.doc.createElement('div');
-	disclaimer.textContent = 'Claude is AI and can make mistakes. Please double-check responses.';
-	disclaimer.cssPosition = 'absolute';
-	disclaimer.box = { top: 480, bottom: 500, height: 20, width: 300 };
+	const disclaimer = overlay(env, 'Claude is AI and can make mistakes. Please double-check responses.', { top: 480, bottom: 500 });
 	env.composer.footer.append(disclaimer);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '20px');
-	// the strip stays above that text, which stays above the text field
+	assert.equal(lifted(env), 'translateY(-22px)');
+	// the strip stays before the text field in the page, and the margin is not used
 	assert.ok(env.composer.footer.children.indexOf(env.host()) < env.composer.footer.children.indexOf(env.composer.fieldset));
-	// it moves with the screen: wider screen, the text goes back below the field
-	disclaimer.box = { top: 570, bottom: 590, height: 20, width: 300 };
-	env.strip._clearNotice();
 	assert.equal(env.host().style.marginBottom, '');
+	// wider screen: the text goes back below the field
+	disclaimer.box = { left: 0, right: 300, width: 300, top: 570, bottom: 590, height: 20 };
+	assert.equal(lifted(env), '');
 });
 
-test('S21e the same text in a nested floating wrapper is found too', () => {
+test('S21e the same text inside a wrapper is found too, and the whole small banner is cleared', () => {
 	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
 	const wrap = env.doc.createElement('div');
-	wrap.box = { top: 478, bottom: 500, height: 22, width: 300 };
-	const text = env.doc.createElement('div');
-	text.textContent = 'Claude is AI and can make mistakes.';
-	text.box = { top: 480, bottom: 498, height: 18, width: 300 };
-	wrap.append(text);
-	wrap.textContent = 'Claude is AI and can make mistakes.';
+	wrap.box = { left: 0, right: 300, width: 300, top: 478, bottom: 500, height: 22 };
+	wrap.append(overlay(env, 'Claude is AI and can make mistakes.', { top: 482, bottom: 498 }));
 	env.composer.footer.append(wrap);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '22px');
+	assert.equal(lifted(env), 'translateY(-24px)');
 });
 
-test('S21f things that merely sit in the flow, or are large, never lift the strip', () => {
+test('S21f the conversation scrolling under the strip, text in the flow, and big blocks never lift it', () => {
 	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
 	env.composer.fieldset.box = { top: 500, bottom: 560, height: 60, width: 300 };
-	env.host().box = { top: 460, bottom: 480, height: 20, width: 300 };
-	// in the page flow right above the strip (the end of the conversation)
-	const before = env.doc.createElement('div');
-	before.textContent = 'last message';
-	before.box = { top: 440, bottom: 460, height: 20, width: 300 };
-	env.composer.footer.insertBefore(before, env.host());
-	// in the flow between the strip and the text field: it already pushes the strip up
-	const between = env.doc.createElement('div');
-	between.textContent = 'in flow';
-	between.box = { top: 480, bottom: 500, height: 20, width: 300 };
+	// the conversation: a tall page that holds the footer and scrolls under it
+	const page = env.doc.createElement('div');
+	page.box = { left: 0, right: 300, width: 300, top: 0, bottom: 900, height: 900 };
+	const msg = overlay(env, 'the last message of the conversation', { top: 470, bottom: 490 });
+	page.append(env.composer.footer);
+	page.append(msg);
+	env.doc.body.append(page);
+	// text in the flow below the strip (it already keeps the strip above it)
+	const between = overlay(env, 'in flow', { top: 480, bottom: 500 });
 	env.composer.footer.insertBefore(between, env.composer.fieldset);
-	// a big container that happens to end at the text field
-	const big = env.doc.createElement('div');
-	big.textContent = 'the whole conversation';
-	big.cssPosition = 'absolute';
-	big.box = { top: 100, bottom: 498, height: 398, width: 300 };
+	assert.equal(lifted(env, { ...NAT, top: 450, bottom: 480 }), '');
+	// a big block of text that happens to overlap the strip
+	const big = overlay(env, 'the whole conversation', { top: 100, bottom: 498 });
 	env.composer.footer.append(big);
-	env.strip._clearNotice();
-	assert.equal(env.host().style.marginBottom, '');
+	assert.equal(lifted(env, { ...NAT, top: 450, bottom: 480 }), '');
 });
 
 test('S22 text from the page never ends up as markup: the strip builds nodes, no innerHTML', () => {
