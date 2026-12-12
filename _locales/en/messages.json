@@ -530,6 +530,9 @@
       }
     }
   },
+  "forecastWaiting": {
+    "message": "At this pace: not enough history yet to tell"
+  },
   "forecastAt": {
     "message": "At this pace: limit at ~$P1$",
     "placeholders": {
@@ -561,6 +564,9 @@
         "content": "$1"
       }
     }
+  },
+  "msgsLeftWaiting": {
+    "message": "Msgs left: not enough replies in this session yet to estimate"
   },
   "paceEven": {
     "message": "Even pace to the reset: $P1$% by now",

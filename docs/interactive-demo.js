@@ -480,8 +480,9 @@
     lines.forEach(function (text) { var l = document.createElement('div'); l.className = 'l'; l.textContent = text; tip.appendChild(l); });
     var r = el.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight;
     var left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 10));
-    var top = r.top - hgt - 8;
-    if (top < 10) top = r.bottom + 8;                         // no room above: go below
+    var strip = stage.querySelector('.strip');                // above the whole strip, so it never covers the logo or the token counter
+    var top = Math.min(r.top, strip ? strip.getBoundingClientRect().top : r.top) - hgt - 8;
+    if (top < 10) top = r.bottom + 10;                        // no room above: go below
     tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.style.opacity = '1';
   }
   function bindTip(el, build) {
@@ -496,10 +497,14 @@
   }
   var text = function (id) { var n = document.getElementById(id); return n ? n.textContent : ''; };
   var pct = function (v) { return Math.round(v) + '%'; };
-  var pace = function (v, even) { return (v > even ? 'Ahead of' : 'Within') + ' an even pace (' + even + '% by now)'; };
+  // the same rule and wording as the extension: an even pace only means something once a quarter of the window has gone
+  var pace = function (v, even) {
+    if (even >= 25 && v < 100) return (v > even ? 'Ahead of' : 'Within') + ' an even pace (' + even + '% by now)';
+    return 'Even pace to the reset: ' + even + '% by now';
+  };
   bindTip(segS, function () {
     var lines = [];
-    if (st.s < 100) lines.push('At this pace: ' + limitSeg.textContent.trim());
+    if (st.s < 100) lines.push('At this pace: limit at ~' + text('mockLimit') + ' (resets ' + text('mockReset') + ')');
     lines.push(msgsSeg.textContent.trim() + ': Estimated from your last 5 messages; varies with model and length');
     lines.push(pace(st.s, 53));
     return ['Session: ' + pct(st.s) + ' used, resets in 2h 23m (' + text('mockReset') + ')', lines];
@@ -510,7 +515,7 @@
   CAPS.forEach(function (c) {
     bindTip(c.seg, function () {
       var v = st[c.key];
-      return v === null ? [c.name + ': 0% used', ['Not yet used']] : [c.name + ': ' + pct(v) + ' used, resets in 2d 23h', []];
+      return v === null ? [c.name + ': 0% used', ['Not yet used']] : [c.name + ': ' + pct(v) + ' used, resets in 2d 23h (' + text('mockWReset') + ')', []];
     });
   });
   if (hasTokens) {
