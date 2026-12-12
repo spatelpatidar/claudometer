@@ -232,12 +232,23 @@ html.dark .stage{
 .stage .usage{grid-area:usage;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;align-items:start;min-width:0}   /* paid plan: session, weekly and a bar for every model cap, in a 3 x 2 grid */
 .stage .seg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 .stage .seg .tm,.stage .seg .note{white-space:nowrap}
+.stage .seg,.stage .tk,.stage .tbar{cursor:help}
 .stage .bar{position:relative;flex:1 1 56px;min-width:40px;height:7px;border-radius:4px;background:var(--mock-track)}
 .stage .bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--v) * 1%);border-radius:4px;background:var(--c);animation:stageFill 1.2s cubic-bezier(.2,.7,.2,1) var(--d,0s) both}
 .stage .bar b{position:absolute;top:-3px;bottom:-3px;left:calc(var(--p) * 1%);width:2px;border-radius:1px;background:var(--mock-ink);animation:stageTick .4s ease-out 1.1s both}
 .stage .tbar{flex:none;width:72px}   /* the token bar: same track and colors, shows how full the conversation is */
 .stage .tbar[hidden]{display:none}
 .stage .pct{flex:none;font-weight:700;color:var(--t);font-variant-numeric:tabular-nums}
+/* hover card for the demo's bars: the same card the extension shows (not the browser's plain tooltip) */
+.stage-tip{position:fixed;z-index:80;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:10px 12px;border-radius:10px;
+  border:1px solid #d9d6cf;background:#fcfbf8;color:#26241f;box-shadow:0 10px 30px -8px rgba(22,32,42,.35);font-size:12px;line-height:1.45;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+html.dark .stage-tip{background:#2e2d2a;color:#ece9e2;border-color:#4a4740;box-shadow:0 10px 30px -8px rgba(0,0,0,.7)}
+.stage-tip .h{display:flex;align-items:center;gap:6px;font-weight:600;opacity:.7;margin-bottom:6px}
+.stage-tip .h img{width:14px;height:14px;border-radius:3px;display:block}
+.stage-tip .t{font-weight:600;margin-bottom:4px}
+.stage-tip .l{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.stage-tip{transition:none}}
 /* small tablet windows: two bars side by side */
 @container (max-width:720px){
   .stage .usage{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -444,6 +444,7 @@
   }
   function msgsLeft() { return Math.max(0, Math.floor((100 - st.s) / (MODELS[st.model].s + extras()))); }
   function render() {
+    if (typeof hideTip === 'function') hideTip();             // a card for a bar that is being redrawn would be left hanging
     paint(segS, st.s); paint(segW, st.w);
     CAPS.forEach(paintCap);
     paintTokens();
@@ -461,6 +462,67 @@
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     sendEl.setAttribute('aria-disabled', blocked() ? 'true' : 'false');
+  }
+
+  /* ---- hover card: what the extension shows when you hover a bar or the token counter ---- */
+  var tip = document.createElement('div');
+  tip.className = 'stage-tip'; tip.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(tip);
+  var brandImg = stage.querySelector('.brand img');
+  var tipTimer;
+  function hideTip() { clearTimeout(tipTimer); tip.style.opacity = '0'; }
+  function showTip(el, title, lines) {
+    tip.innerHTML = '';
+    var h = document.createElement('div'); h.className = 'h';
+    if (brandImg) { var im = document.createElement('img'); im.src = brandImg.getAttribute('src'); im.alt = ''; h.appendChild(im); }
+    h.appendChild(document.createTextNode('Claudometer')); tip.appendChild(h);
+    var t = document.createElement('div'); t.className = 't'; t.textContent = title; tip.appendChild(t);
+    lines.forEach(function (text) { var l = document.createElement('div'); l.className = 'l'; l.textContent = text; tip.appendChild(l); });
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight;
+    var left = Math.max(10, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - 10));
+    var top = r.top - hgt - 8;
+    if (top < 10) top = r.bottom + 8;                         // no room above: go below
+    tip.style.left = left + 'px'; tip.style.top = top + 'px'; tip.style.opacity = '1';
+  }
+  function bindTip(el, build) {
+    var press;
+    el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') { var c = build(); showTip(el, c[0], c[1]); } });
+    el.addEventListener('pointerleave', hideTip);
+    el.addEventListener('pointerdown', function (e) {         // phones: press and hold
+      if (e.pointerType !== 'touch') return;
+      clearTimeout(press); press = setTimeout(function () { var c = build(); showTip(el, c[0], c[1]); tipTimer = setTimeout(hideTip, 3000); }, 450);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { el.addEventListener(ev, function () { clearTimeout(press); }); });
+  }
+  var text = function (id) { var n = document.getElementById(id); return n ? n.textContent : ''; };
+  var pct = function (v) { return Math.round(v) + '%'; };
+  var pace = function (v, even) { return (v > even ? 'Ahead of' : 'Within') + ' an even pace (' + even + '% by now)'; };
+  bindTip(segS, function () {
+    var lines = [];
+    if (st.s < 100) lines.push('At this pace: ' + limitSeg.textContent.trim());
+    lines.push(msgsSeg.textContent.trim() + ': Estimated from your last 5 messages; varies with model and length');
+    lines.push(pace(st.s, 53));
+    return ['Session: ' + pct(st.s) + ' used, resets in 2h 23m (' + text('mockReset') + ')', lines];
+  });
+  bindTip(segW, function () {
+    return ['Weekly: ' + pct(st.w) + ' used, resets in 2d 23h (' + text('mockWReset') + ')', [pace(st.w, 57)]];
+  });
+  CAPS.forEach(function (c) {
+    bindTip(c.seg, function () {
+      var v = st[c.key];
+      return v === null ? [c.name + ': 0% used', ['Not yet used']] : [c.name + ': ' + pct(v) + ' used, resets in 2d 23h', []];
+    });
+  });
+  if (hasTokens) {
+    var sizeCard = function () {
+      return ['Conversation size', [
+        'Approximate tokens (excludes system prompt).',
+        'Uses a generic tokenizer, may differ from Claude\u2019s count.',
+        'Becomes invalid after context compaction.',
+        'Bar scale: 200k tokens (Claude\u2019s maximum context length, will compact before then).'
+      ]];
+    };
+    bindTip(tkEl, sizeCard); bindTip(tokBar, sizeCard);
   }
 
   render();   // identical to the static mock until the visitor does something
