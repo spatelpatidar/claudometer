@@ -482,6 +482,93 @@ test('S21f the conversation scrolling under the strip, text in the flow, and big
 	assert.equal(lifted(env, { ...NAT, top: 450, bottom: 480 }), '');
 });
 
+// A stand-in for the tooltip card that ui.js provides (CC.tooltip): it records what the strip asks of it.
+function withTooltip(env) {
+	const made = [];
+	const bound = [];
+	env.CC.tooltip = {
+		make: (text, title) => {
+			const tip = { style: {}, text, title, ccSetTitle(v) { this.title = v; }, ccSetText(v) { this.text = v; }, remove() { this.removed = true; } };
+			made.push(tip);
+			return tip;
+		},
+		bind: (node, getTip, opts) => bound.push({ node, getTip, opts })
+	};
+	return { made, bound };
+}
+
+test('S25 bars show the token counter\'s card on hover instead of the browser tooltip', () => {
+	const env = createStripEnv();
+	const tt = withTooltip(env);
+	env.strip.start();
+	env.strip.setUsage({ session: win(42, 2 * HOUR + 23 * MIN), weekly: win(63, 3 * DAY) });
+	const segs = env.segs();
+	assert.equal(segs.length, 2);
+	for (const seg of segs) assert.ok(!seg.title, 'no native tooltip is left on the bar');
+	// session, weekly and the logo are bound; nothing is created until the pointer arrives
+	assert.ok(segs.every((seg) => tt.bound.some((b) => b.node === seg)));
+	assert.ok(tt.bound.some((b) => b.node.className === 'brand'));
+	assert.equal(tt.made.length, 0);
+	assert.ok(tt.bound.every((b) => b.opts.topOffset === 8));
+
+	const session = tt.bound.find((b) => b.node === segs[0]);
+	const card = session.getTip();
+	assert.match(card.title, /Session: 42% used, resets in 2h 23m/);
+	assert.match(card.text, /At this pace|pace/i);
+	assert.equal(card.style.opacity, undefined);
+
+	// one card serves every bar, and its content follows the bar that asks
+	const weekly = tt.bound.find((b) => b.node === segs[1]);
+	const same = weekly.getTip();
+	assert.equal(same, card);
+	assert.match(same.title, /Weekly: 63% used/);
+	assert.equal(tt.made.length, 1);
+});
+
+test('S25a the session card carries the forecast and the messages-left hint', () => {
+	const env = createStripEnv();
+	const tt = withTooltip(env);
+	env.strip.start();
+	env.strip.setUsage({ session: win(60, 2 * HOUR), weekly: win(30, 3 * DAY) });
+	env.strip.setExtras({
+		forecast: { at: START, session: { eta: START + 40 * MIN, reset: START + 2 * HOUR } },
+		msgLeft: { n: 14, reset: START + 2 * HOUR, basedOn: 5 }
+	});
+	const session = tt.bound.filter((b) => b.node.className === 'seg').pop();
+	const first = tt.bound.find((b) => b.node === env.segs()[0]);
+	const card = first.getTip();
+	assert.match(card.text, /At this pace: limit at ~/);
+	assert.match(card.text, /14 msgs left/);
+	assert.ok(session);
+	assert.ok(!env.bar().querySelector('.note').title, 'the hint is part of the card now');
+});
+
+test('S25b the card is hidden when the strip is redrawn and removed when the strip retires', () => {
+	const env = createStripEnv();
+	const tt = withTooltip(env);
+	env.strip.start();
+	env.strip.setUsage({ session: win(42, HOUR), weekly: win(63, 3 * DAY) });
+	const card = tt.bound[0].getTip();
+	card.style.opacity = '1';
+	env.strip.setUsage({ session: win(43, HOUR), weekly: win(63, 3 * DAY) });
+	assert.equal(card.style.opacity, '0', 'the bar under the pointer was replaced');
+	env.strip.retire();
+	assert.equal(card.removed, true);
+});
+
+test('S25c model bars get the card too, and the unused ones say so in it', () => {
+	const env = createStripEnv();
+	const tt = withTooltip(env);
+	env.strip.start();
+	env.strip.setUsage({ session: win(10, HOUR), weekly: win(40, 3 * DAY) });
+	env.strip.setExtras({ plan: { label: 'Max' }, usage: { source: 'api', opus: { percentage: 88, resetTime: START + 3 * DAY } } });
+	const segs = env.segs();
+	assert.equal(segs.length, 6);
+	for (const seg of segs) assert.ok(!seg.title);
+	const opus = tt.bound.filter((b) => b.node === segs[3]).pop().getTip();
+	assert.match(opus.title, /Opus weekly: 88% used, resets in/);
+});
+
 test('S22 text from the page never ends up as markup: the strip builds nodes, no innerHTML', () => {
 	assert.equal(/innerHTML|insertAdjacentHTML|outerHTML/.test(SOURCE), false);
 });
