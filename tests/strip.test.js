@@ -43,7 +43,7 @@ function createStripEnv({ dark = true, withComposer = true } = {}) {
 		Element: dom.FakeNode,
 		document: dom.doc,
 		MutationObserver: dom.MutationObserver,
-		getComputedStyle: (node) => ({ backgroundColor: node === dom.doc.body ? bodyBg : 'rgba(0, 0, 0, 0)', position: node.cssPosition || '' }),
+		getComputedStyle: (node) => ({ backgroundColor: node === dom.doc.body ? bodyBg : 'rgba(0, 0, 0, 0)', position: node.cssPosition || '', overflowX: node.cssOverflow || 'visible', overflowY: node.cssOverflow || 'visible' }),
 		innerHeight: 800,
 		chrome,
 		Date: clock.Date,
@@ -669,6 +669,31 @@ test('S25f the logo shows the card as well', () => {
 	const brand = env.bar().querySelector('.brand');
 	assert.equal(hover(env, brand).title, 'Open details');
 	assert.equal(brand.getAttribute('aria-label'), 'Claudometer: open details', 'screen readers still get the full name');
+});
+
+test('S21g a long text in a scrolling editor does not lift the strip: its scrolled-away lines are cut off', () => {
+	const env = started({}, { session: win(100, 2 * MIN), weekly: win(19, 2 * DAY) });
+	env.composer.fieldset.box = { top: 500, bottom: 900, height: 400, width: 300 };
+	// the editor scrolls: it shows the end of the text, and its earlier lines are above the box,
+	// where they overlap the strip's place on paper but are cut off by the editor
+	const scroller = env.doc.createElement('div');
+	scroller.cssOverflow = 'auto';
+	scroller.box = { left: 0, right: 300, width: 300, top: 560, bottom: 880, height: 320 };
+	for (const top of [440, 460, 480]) scroller.append(overlay(env, 'an earlier line of the pasted text', { top, bottom: top + 18 }));
+	scroller.append(overlay(env, 'the line being typed', { top: 700, bottom: 718 }));
+	env.composer.fieldset.append(scroller);
+	assert.equal(lifted(env), '', 'nothing is lifted for text that cannot be seen');
+	// the same text without the editor around it is a real overlap
+	scroller.cssOverflow = '';
+	assert.equal(lifted(env), 'translateY(-42px)');
+});
+
+test('S21h a tall chat box does not stop the strip from finding the text next to it', () => {
+	const env = started({}, { session: win(0, HOUR), weekly: win(28, DAY) });
+	env.composer.footer.box = { left: 0, right: 300, width: 300, top: 470, bottom: 1070, height: 600 };
+	env.composer.fieldset.box = { top: 500, bottom: 1060, height: 560, width: 300 };
+	env.composer.footer.append(overlay(env, 'Claude is AI and can make mistakes.', { top: 480, bottom: 500 }));
+	assert.equal(lifted(env), 'translateY(-22px)', 'found, although the footer is taller than 400px');
 });
 
 test('S22 text from the page never ends up as markup: the strip builds nodes, no innerHTML', () => {
