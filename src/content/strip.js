@@ -413,14 +413,38 @@
 				(r.left === undefined || (r.left < nat.right && (r.right ?? r.left + r.width) > nat.left));
 
 			// Look through the chat box's surroundings, never through the conversation: the messages scroll
-			// under this area and must not count. Climb while the container is still short, like the
-			// footer that holds the chat box and the text under it.
+			// under this area and must not count. Climb while the container is still only a little taller
+			// than the chat box, like the footer that holds the chat box and the text under it. (A fixed
+			// limit would stop at a tall box, such as one holding a long pasted text.)
+			const limit = Math.max(400, box.getBoundingClientRect().height + 260);
 			let root = box;
 			for (let i = 0; i < 4; i++) {
 				const up = root.parentElement;
-				if (!up || up === document.body || up.getBoundingClientRect().height > 400) break;
+				if (!up || up === document.body || up.getBoundingClientRect().height > limit) break;
 				root = up;
 			}
+
+			// The part of an element that is really on screen. A long text in a scrolling editor keeps its
+			// earlier lines in the page, scrolled out of view above the box: they are cut off by the editor
+			// and cannot overlap anything, whatever their rectangles say.
+			const visibleRect = (node) => {
+				const r = node.getBoundingClientRect();
+				const v = { top: r.top, bottom: r.bottom, left: r.left, right: r.right ?? r.left + r.width };
+				for (let a = node.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+					const cs = getComputedStyle(a);
+					if (!/(auto|scroll|hidden|clip)/.test(`${cs.overflowX} ${cs.overflowY}`)) continue;
+					const ar = a.getBoundingClientRect();
+					v.top = Math.max(v.top, ar.top);
+					v.bottom = Math.min(v.bottom, ar.bottom);
+					if (Number.isFinite(ar.left) && Number.isFinite(v.left)) {
+						v.left = Math.max(v.left, ar.left);
+						v.right = Math.min(v.right, ar.right ?? ar.left + ar.width);
+					}
+				}
+				v.width = v.right - v.left;
+				v.height = v.bottom - v.top;
+				return v;
+			};
 			let budget = 1500;
 			let top = Infinity;
 			const walk = (el) => {
@@ -428,8 +452,9 @@
 					if (budget-- <= 0) return;
 					if (child === host || child.hidden) continue;
 					if (ownText(child)) {
-						const r = child.getBoundingClientRect();
-						if (overlaps(r)) {
+						const raw = child.getBoundingClientRect();
+						const seen = overlaps(raw) ? visibleRect(child) : null;
+						if (seen && overlaps(seen)) {
 							// take the whole small banner the text is in, not just the text
 							let outer = child;
 							for (let up = child.parentElement; up && up !== root.parentElement; up = up.parentElement) {
@@ -438,7 +463,7 @@
 								outer = up;
 							}
 							out.nodes.push(outer);
-							top = Math.min(top, outer.getBoundingClientRect().top);
+							top = Math.min(top, outer === child ? seen.top : outer.getBoundingClientRect().top);
 						}
 					}
 					walk(child);

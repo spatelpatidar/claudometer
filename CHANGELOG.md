@@ -2,6 +2,12 @@
 
 All notable changes to the Claudometer extension will be documented in this file.
 
+## [2.4.4] - 2026-12-14
+
+### Fixed
+- With a long text in the text field (a big paste, or many lines typed) the usage strip floated far above the text box and left a gap. The editor keeps its earlier lines in the page, scrolled out of view above the box, and the check that keeps the strip clear of claude.ai's own text took them for text sitting on the strip and lifted the strip away from them. Only the part of a text that is really visible now counts, after the clipping by the editor and by any other scrolling or hidden-overflow container.
+- The area searched around the text box for claude.ai's own text (the usage-limit notice, "Claude is AI and can make mistakes.") now grows with the box. It used to stop at a fixed height, so with a tall box, such as one holding a long pasted text, that text could be missed.
+
 ## [2.4.3] - 2026-12-12
 
 ### Fixed
